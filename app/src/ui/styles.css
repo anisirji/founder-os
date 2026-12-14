@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+/* One design system: tokens, project palette and source utilities come from the UI kit (theme.css). */
+@import './theme.css';
+@import './components/reports/reports.css';
+
+/* Web version (DECISIONS §34): `web:` styles apply only in the browser (html[data-platform=web], set by web/install.ts). */
+@custom-variant web (&:where([data-platform='web'], [data-platform='web'] *));
+
+/* Dark-first: .dark is on <html> by default; light theme is opt-in (Settings → Appearance). */
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply antialiased;
+    font-feature-settings: 'tnum' 1;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input,
+  textarea,
+  [contenteditable='true'],
+  .selectable {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  [data-platform='web'] body {
+    -webkit-user-select: text;
+    user-select: text;
+    overscroll-behavior: none;
+  }
+  .drag-region {
+    -webkit-app-region: drag;
+  }
+  .no-drag {
+    -webkit-app-region: no-drag;
+  }
+}

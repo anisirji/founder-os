@@ -1,0 +1,76 @@
+{
+  "$schema": "https://ani-os.local/schema/anios-1.0.schema.json",
+  "schema_version": "1.0",
+  "import_id": "daylog-2026-12-12-ani",
+  "timezone": "Asia/Kolkata",
+  "source": { "kind": "chatgpt", "note": "Backfill of Saturday 12 Dec from my notes" },
+  "operations": [
+    {
+      "op": "create_task",
+      "ref": "t_landing",
+      "data": {
+        "title": "Personal: rewrite landing page hero",
+        "project": "Personal",
+        "estimate_min": 120,
+        "status": "done",
+        "completed_at": "2026-12-12T13:00"
+      }
+    },
+    {
+      "op": "record_checkin",
+      "data": {
+        "period_start": "2026-12-12T09:00",
+        "period_end": "2026-12-12T10:00",
+        "label": "LeetCode graphs practice",
+        "project": "Career",
+        "raw_text": "Did 3 medium graph problems"
+      }
+    },
+    {
+      "op": "record_checkin",
+      "data": {
+        "period_start": "2026-12-12T10:00",
+        "period_end": "2026-12-12T13:00",
+        "label": "Landing page hero rewrite",
+        "task_ref": "t_landing",
+        "next_intent": "Lunch, then Learning bug triage"
+      }
+    },
+    {
+      "op": "record_checkin",
+      "data": {
+        "period_start": "2026-12-12T13:00",
+        "period_end": "2026-12-12T13:45",
+        "label": "Lunch",
+        "response_kind": "break"
+      }
+    },
+    {
+      "op": "record_checkin",
+      "data": {
+        "period_start": "2026-12-12T13:45",
+        "period_end": "2026-12-12T15:00",
+        "label": "Learning crash triage",
+        "project": "Learning",
+        "response_kind": "correct",
+        "raw_text": "Planned Client work but spent it on Learning crashes"
+      }
+    },
+    {
+      "op": "log_goal_progress",
+      "data": {
+        "goal": "Enrol 60 Side project students",
+        "date": "2026-12-12",
+        "value_delta": 2,
+        "note": "2 parents paid after the Friday call"
+      }
+    },
+    {
+      "op": "capture_text",
+      "data": {
+        "text": "Follow up with the Client work design intern about the onboarding illustrations",
+        "captured_at": "2026-12-12T15:10"
+      }
+    }
+  ]
+}

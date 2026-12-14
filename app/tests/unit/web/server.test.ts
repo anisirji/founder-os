@@ -1,0 +1,486 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, request, type ClientRequest, type Server } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { webAudit } from '@core/db/tables/web';
+import { OAuthService } from '@core/mcp/remote/oauth';
+import { startRemoteMcpServer } from '@core/mcp/remote/server';
+import { setRemoteHttpHook } from '@core/mcp/remote/hook';
+import { createWebController, setWebController, type WebController } from '@core/web/controller';
+import { runInWebContext } from '@core/web/context';
+import { createTestEnv, expectOk, type TestEnv } from '../../helpers/db';
+import { fakeAccessTeam } from '../../helpers/accessJwt';
+import { SoftAuthenticator } from '../../helpers/softAuthenticator';
+
+vi.setConfig({ testTimeout: 20_000 });
+
+interface Res {
+  status: number;
+  headers: Record<string, string | string[] | undefined>;
+  body: string;
+}
+
+/** HTTP to 127.0.0.1:<port> with an explicit Host header (no DNS, no cookie jar). */
+function http(
+  port: number,
+  method: string,
+  path: string,
+  o: { headers?: Record<string, string>; body?: unknown } = {},
+) {
+  return new Promise<Res>((resolve, reject) => {
+    const r = request(
+      {
+        host: '127.0.0.1',
+        port,
+        method,
+        path,
+        headers: {
+          host: `localhost:${port}`,
+          ...(o.body !== undefined ? { 'content-type': 'application/json' } : {}),
+          ...o.headers,
+        },
+      },
+      (resp) => {
+        let b = '';
+        resp.on('data', (c: Buffer) => (b += c.toString()));
+        resp.on('end', () => resolve({ status: resp.statusCode ?? 0, headers: resp.headers, body: b }));
+      },
+    );
+    r.on('error', reject);
+    if (o.body !== undefined) r.write(JSON.stringify(o.body));
+    r.end();
+  });
+}
+
+let env: TestEnv;
+let ctl: WebController;
+let dir: string;
+let port: number;
+let origin: string;
+const notes: string[] = [];
+
+beforeEach(async () => {
+  env = createTestEnv();
+  dir = mkdtempSync(join(tmpdir(), 'fos-web-'));
+  const renderer = join(dir, 'renderer');
+  mkdirSync(join(renderer, 'assets'), { recursive: true });
+  writeFileSync(join(renderer, 'index.html'), '<!doctype html><title>app</title>');
+  writeFileSync(join(renderer, 'weblogin.html'), '<!doctype html><title>login</title>');
+  writeFileSync(join(renderer, 'recorder.html'), '<!doctype html><title>recorder</title>');
+  writeFileSync(join(renderer, 'assets', 'app.js'), 'console.log(1)');
+  mkdirSync(join(dir, 'data', 'exports'), { recursive: true });
+  writeFileSync(join(dir, 'data', 'exports', 'x.anios.json'), '{"a":1}');
+  writeFileSync(join(dir, 'data', 'ani.db'), 'secret db');
+  notes.length = 0;
+  ctl = createWebController({
+    db: env.db,
+    bus: env.bus,
+    events: env.events,
+    rendererDir: renderer,
+    userData: () => join(dir, 'data'),
+    localPortOverride: 0,
+    notify: (t) => void notes.push(t),
+  });
+  setWebController(ctl);
+  await env.bus.runRaw('set_preference', {
+    key: 'web',
+    value: {
+      enabled: true,
+      hostname: null,
+      localPort: null,
+      ownerEmail: null,
+      access: { teamDomain: null, aud: null },
+    },
+  });
+  await ctl.sync();
+  port = ctl.status().local.port!;
+  origin = `http://localhost:${port}`;
+});
+
+afterEach(async () => {
+  setWebController(null);
+  await ctl.stop();
+  env.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+const csrf = () => ({ 'x-founder-os': '1', origin });
+const cookieOf = (r: Res) => {
+  const set = ([] as string[]).concat(r.headers['set-cookie'] ?? []);
+  return set[0] ?? '';
+};
+const cookieHeader = (setCookie: string) => setCookie.split(';')[0]!;
+
+async function pairAndRegister(auth: SoftAuthenticator, deviceName = 'Test phone') {
+  const { code } = expectOk(await env.bus.runRaw('create_web_pairing_code', {}, { actor: 'user' })) as {
+    code: string;
+  };
+  const opt = await http(port, 'POST', '/auth/passkey/register/options', {
+    headers: csrf(),
+    body: { code, deviceName },
+  });
+  expect(opt.status).toBe(200);
+  const o = JSON.parse(opt.body) as { ceremonyId: string; options: never; grant: string };
+  const ver = await http(port, 'POST', '/auth/passkey/register/verify', {
+    headers: csrf(),
+    body: { ceremonyId: o.ceremonyId, grant: o.grant, response: auth.register(o.options, origin) },
+  });
+  expect(ver.status, ver.body).toBe(200);
+  return cookieOf(ver);
+}
+
+describe('web server (local listener)', () => {
+  it('pairs, registers a passkey, runs commands, streams events, logs out and signs in again', async () => {
+    // signed out: app → login, API → 401
+    expect((await http(port, 'GET', '/')).headers.location).toBe('/login');
+    const login = await http(port, 'GET', '/login');
+    expect(login.status).toBe(200);
+    expect(login.headers['content-security-policy']).toContain("default-src 'self'");
+    expect(login.headers['x-frame-options']).toBe('DENY');
+    expect(
+      (await http(port, 'POST', '/api/run', { headers: csrf(), body: { name: 'ping', input: {} } })).status,
+    ).toBe(401);
+    expect(JSON.parse((await http(port, 'GET', '/auth/status')).body)).toMatchObject({
+      signedIn: false,
+      passkeys: 0,
+      rpId: 'localhost',
+    });
+
+    // registration needs CSRF, then a valid pairing code from the desktop app
+    expect((await http(port, 'POST', '/auth/passkey/register/options', { body: { code: 'x' } })).status).toBe(
+      403,
+    );
+    const noCode = await http(port, 'POST', '/auth/passkey/register/options', {
+      headers: csrf(),
+      body: { code: 'ABCD-EFGH' },
+    });
+    expect(noCode.status).toBe(403);
+    expect(JSON.parse(noCode.body).reason).toBe('no_code');
+
+    const auth = new SoftAuthenticator();
+    const set = await pairAndRegister(auth);
+    expect(set).toMatch(
+      /^__Host-fos_session=[\w-]+; Path=\/; Max-Age=43\d{3}; HttpOnly; Secure; SameSite=Strict$/,
+    );
+    expect(notes).toEqual(['Founder OS: new web device']);
+    const cookie = cookieHeader(set);
+    const status = ctl.status();
+    expect(status.passkeys).toMatchObject([
+      { device_name: 'Test phone', rp_id: 'localhost', added_via: 'desktop' },
+    ]);
+    expect(status.sessions).toHaveLength(1);
+
+    // the app itself, static assets, and nothing else
+    const app = await http(port, 'GET', '/', { headers: { cookie } });
+    expect(app.status).toBe(200);
+    expect(app.body).toContain('<title>app</title>');
+    expect((await http(port, 'GET', '/login', { headers: { cookie } })).headers.location).toBe('/');
+    const asset = await http(port, 'GET', '/assets/app.js');
+    expect(asset.headers['cache-control']).toContain('immutable');
+    expect((await http(port, 'GET', '/recorder.html', { headers: { cookie } })).status).toBe(404);
+    expect((await http(port, 'GET', '/assets/../index.html')).status).not.toBe(200);
+    expect((await http(port, 'GET', '/assets/%2e%2e/index.html')).status).not.toBe(200);
+    expect((await http(port, 'GET', '/assets/..%2f..%2fweblogin.html')).status).toBe(404);
+
+    // live events over SSE
+    const events: string[] = [];
+    let sse: ClientRequest | null = null;
+    const opened = new Promise<void>((resolve) => {
+      sse = request(
+        { host: '127.0.0.1', port, path: '/api/events', headers: { host: `localhost:${port}`, cookie } },
+        (resp) => {
+          expect(resp.headers['content-type']).toContain('text/event-stream');
+          resp.on('data', (c: Buffer) => {
+            events.push(c.toString());
+            resolve();
+          });
+        },
+      );
+      sse.end();
+    });
+    await opened;
+
+    // a command from the web runs on the same bus as actor user
+    const run = await http(port, 'POST', '/api/run', {
+      headers: { ...csrf(), cookie },
+      body: { name: 'create_task', input: { title: 'From the web' } },
+    });
+    const result = JSON.parse(run.body) as { ok: boolean; data: { id: string } };
+    expect(result.ok).toBe(true);
+    await vi.waitFor(() => expect(events.join('')).toContain('"name":"db:changed"'));
+    const changed = env.emitted.find(
+      (e) => e.event === 'db:changed' && (e.payload as { command: string }).command === 'create_task',
+    ) as { payload: { actor: string; command: string } };
+    expect(changed.payload).toMatchObject({ actor: 'user', command: 'create_task' });
+    const audit = env.db.select().from(webAudit).all();
+    expect(audit.find((a) => a.event === 'command')).toMatchObject({ command: 'create_task', ok: true });
+    expect(audit.find((a) => a.event === 'command')!.batchId).toBeTruthy();
+
+    // CSRF on the API: no header / wrong origin
+    expect(
+      (await http(port, 'POST', '/api/run', { headers: { cookie, origin }, body: { name: 'ping' } })).status,
+    ).toBe(403);
+    expect(
+      (
+        await http(port, 'POST', '/api/run', {
+          headers: { cookie, 'x-founder-os': '1', origin: 'http://evil.example' },
+          body: { name: 'ping' },
+        })
+      ).status,
+    ).toBe(403);
+
+    // desktop-only commands are refused; set_preference on web access too
+    const blocked = JSON.parse(
+      (
+        await http(port, 'POST', '/api/run', {
+          headers: { ...csrf(), cookie },
+          body: { name: 'open_quick_checkin', input: {} },
+        })
+      ).body,
+    );
+    expect(blocked).toMatchObject({ ok: false, error: { code: 'forbidden' } });
+    expect(env.platform.calls.some((c) => c.fn === 'openQuickCheckin')).toBe(false);
+    const pref = JSON.parse(
+      (
+        await http(port, 'POST', '/api/run', {
+          headers: { ...csrf(), cookie },
+          body: { name: 'set_preference', input: { key: 'web', value: { enabled: false } } },
+        })
+      ).body,
+    );
+    expect(pref).toMatchObject({ ok: false, error: { code: 'forbidden' } });
+
+    // undo from the web
+    const undo = JSON.parse(
+      (
+        await http(port, 'POST', '/api/run', {
+          headers: { ...csrf(), cookie },
+          body: { name: 'undo', input: {} },
+        })
+      ).body,
+    );
+    expect(undo.ok).toBe(true);
+
+    // status from the web marks this browser; a signed-in browser can make a pairing code
+    const st = runInWebContext({ sessionId: status.sessions[0]!.id, passkeyId: status.passkeys[0]!.id }, () =>
+      ctl.status(),
+    );
+    expect(st.sessions[0]!.current).toBe(true);
+
+    // downloads: exports only, never the database
+    const dl = await http(
+      port,
+      'GET',
+      `/api/file?path=${encodeURIComponent(join(dir, 'data', 'exports', 'x.anios.json'))}`,
+      { headers: { cookie } },
+    );
+    expect(dl.status).toBe(200);
+    expect(dl.headers['content-disposition']).toContain('x.anios.json');
+    expect(
+      (
+        await http(port, 'GET', `/api/file?path=${encodeURIComponent(join(dir, 'data', 'ani.db'))}`, {
+          headers: { cookie },
+        })
+      ).status,
+    ).toBe(404);
+
+    // logout ends the session and its stream
+    const out = await http(port, 'POST', '/auth/logout', { headers: { ...csrf(), cookie } });
+    expect(cookieOf(out)).toMatch(/Max-Age=0/);
+    expect(
+      (await http(port, 'POST', '/api/run', { headers: { ...csrf(), cookie }, body: { name: 'ping' } }))
+        .status,
+    ).toBe(401);
+    (sse as ClientRequest | null)?.destroy();
+
+    // passkey sign-in
+    const lo = JSON.parse(
+      (await http(port, 'POST', '/auth/passkey/login/options', { headers: csrf(), body: {} })).body,
+    );
+    const lv = await http(port, 'POST', '/auth/passkey/login/verify', {
+      headers: csrf(),
+      body: { ceremonyId: lo.ceremonyId, response: auth.authenticate(lo.options, origin) },
+    });
+    expect(lv.status, lv.body).toBe(200);
+    const cookie2 = cookieHeader(cookieOf(lv));
+    expect((await http(port, 'GET', '/', { headers: { cookie: cookie2 } })).status).toBe(200);
+
+    // removing the passkey in Settings signs the device out
+    expectOk(await env.bus.runRaw('revoke_web_passkey', { id: status.passkeys[0]!.id }, { actor: 'user' }));
+    expect((await http(port, 'GET', '/', { headers: { cookie: cookie2 } })).headers.location).toBe('/login');
+    const events2 = env.db
+      .select()
+      .from(webAudit)
+      .all()
+      .map((a) => a.event);
+    expect(events2).toEqual(
+      expect.arrayContaining(['pair_code', 'register', 'login', 'logout', 'denied', 'passkey_revoked']),
+    );
+  });
+
+  it('redirects 127.0.0.1 to localhost and refuses other Host headers', async () => {
+    const r = await http(port, 'GET', '/login', { headers: { host: `127.0.0.1:${port}` } });
+    expect(r.status).toBe(302);
+    expect(r.headers.location).toBe(`http://localhost:${port}/login`);
+    expect((await http(port, 'GET', '/login', { headers: { host: `evil.example:${port}` } })).status).toBe(
+      403,
+    );
+  });
+
+  it('rate limits pairing-code guesses', async () => {
+    await env.bus.runRaw('create_web_pairing_code', {}, { actor: 'user' });
+    const codes: number[] = [];
+    for (let i = 0; i < 12; i += 1)
+      codes.push(
+        (
+          await http(port, 'POST', '/auth/passkey/register/options', {
+            headers: csrf(),
+            body: { code: 'AAAA-AAAA' },
+          })
+        ).status,
+      );
+    expect(codes.slice(0, 10).every((c) => c === 403)).toBe(true);
+    expect(codes.slice(10)).toEqual([429, 429]);
+    // the code itself died after 5 wrong guesses
+    expect(ctl.status().pairing.active).toBe(false);
+  });
+
+  it('refuses AI / MCP actors for device management', async () => {
+    const r = await env.bus.runRaw('create_web_pairing_code', {}, { actor: 'mcp' });
+    expect(r).toMatchObject({ ok: false, error: { code: 'forbidden' } });
+  });
+
+  it('stops serving when the web version is switched off', async () => {
+    await env.bus.runRaw('set_preference', {
+      key: 'web',
+      value: {
+        enabled: false,
+        hostname: null,
+        localPort: null,
+        ownerEmail: null,
+        access: { teamDomain: null, aud: null },
+      },
+    });
+    await ctl.sync();
+    expect(ctl.status().local.port).toBeNull();
+  });
+});
+
+describe('web server through the tunnel hook (Cloudflare Access)', () => {
+  it('requires the Access JWT on UI/API/auth paths but leaves MCP, OAuth and well-known paths alone', async () => {
+    const team = fakeAccessTeam();
+    await ctl.stop();
+    ctl = createWebController({
+      db: env.db,
+      bus: env.bus,
+      events: env.events,
+      rendererDir: join(dir, 'renderer'),
+      fetch: team.fetch,
+    });
+    await env.bus.runRaw('set_preference', {
+      key: 'web',
+      value: {
+        enabled: true,
+        hostname: 'os.example.com',
+        localPort: null,
+        ownerEmail: 'owner@example.com',
+        access: { teamDomain: 'team', aud: 'AUD-1' },
+      },
+    });
+    await ctl.sync();
+    // a stand-in for the remote listener: hook first, then "MCP" for whatever it leaves
+    const srv: Server = createServer((req, res) => {
+      void ctl.remoteHook(req, res, { publicUrl: 'https://os.example.com' }).then((handled) => {
+        if (!handled) {
+          res.writeHead(299);
+          res.end('mcp');
+        }
+      });
+    });
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', () => r()));
+    const p = (srv.address() as { port: number }).port;
+    try {
+      const get = (path: string, headers: Record<string, string> = {}) =>
+        http(p, 'GET', path, { headers: { host: 'os.example.com', ...headers } });
+      for (const path of ['/', '/login', '/api/events', '/auth/status', '/assets/app.js'])
+        expect((await get(path)).status, path).toBe(403);
+      for (const path of [
+        '/mcp',
+        '/oauth/authorize',
+        '/oauth/token',
+        '/.well-known/oauth-authorization-server',
+      ])
+        expect((await get(path)).status, path).toBe(299);
+      expect((await get('/healthz')).status).toBe(200);
+
+      const jwt = team.token({ aud: ['AUD-1'], email: 'owner@example.com' });
+      const ok = await get('/auth/status', { 'cf-access-jwt-assertion': jwt });
+      expect(ok.status).toBe(200);
+      expect(JSON.parse(ok.body)).toMatchObject({ rpId: 'os.example.com', accessEmail: 'owner@example.com' });
+      expect(ok.headers['strict-transport-security']).toBeTruthy();
+      const wrong = team.token({ aud: ['AUD-1'], email: 'intruder@example.com' });
+      expect((await get('/auth/status', { 'cf-access-jwt-assertion': wrong })).status).toBe(403);
+      expect(ctl.status().access).toMatchObject({
+        configured: true,
+        last_ok: { email: 'owner@example.com' },
+      });
+      expect(
+        env.db
+          .select()
+          .from(webAudit)
+          .all()
+          .some((a) => a.event === 'access_denied'),
+      ).toBe(true);
+    } finally {
+      await new Promise<void>((r) => srv.close(() => r()));
+    }
+  });
+});
+
+describe('web version on the real remote MCP listener', () => {
+  it('serves the web UI through the hook while /mcp and OAuth keep their own auth (and Host is still checked)', async () => {
+    const oauth = new OAuthService({
+      db: env.db,
+      getKey: () => Buffer.alloc(32, 7),
+      allowedScopes: () => ['tools:core'],
+    });
+    const remote = await startRemoteMcpServer({
+      port: 0,
+      publicUrl: () => 'https://os.example.com',
+      oauth,
+      commands: [],
+      runCommand: async () => ({ ok: false, error: { code: 'x', message: 'x' } }),
+      toolsForScopes: () => new Set(),
+    });
+    try {
+      // the controller installed its hook on sync() (web enabled in beforeEach)
+      const get = (path: string, host = 'os.example.com') =>
+        http(remote.port, 'GET', path, { headers: { host } });
+      expect((await get('/')).headers.location).toBe('/login');
+      expect((await get('/login')).status).toBe(200);
+      expect(JSON.parse((await get('/auth/status')).body)).toMatchObject({ rpId: 'os.example.com' });
+      const mcp = await http(remote.port, 'POST', '/mcp', { headers: { host: 'os.example.com' }, body: {} });
+      expect(mcp.status).toBe(401);
+      expect(mcp.headers['www-authenticate']).toContain('resource_metadata');
+      expect((await get('/.well-known/oauth-authorization-server')).status).toBe(200);
+      expect((await get('/login', 'evil.example')).status).toBe(403);
+      // web version off → the hook is removed and the listener is MCP-only again
+      await env.bus.runRaw('set_preference', {
+        key: 'web',
+        value: {
+          enabled: false,
+          hostname: null,
+          localPort: null,
+          ownerEmail: null,
+          access: { teamDomain: null, aud: null },
+        },
+      });
+      await ctl.sync();
+      expect((await get('/login')).status).toBe(404);
+    } finally {
+      setRemoteHttpHook(null);
+      await remote.stop();
+    }
+  });
+});

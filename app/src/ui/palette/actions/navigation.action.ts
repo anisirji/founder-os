@@ -1,0 +1,60 @@
+import { Briefcase, CalendarRange, Inbox, Settings, Sparkles, Target } from 'lucide-react';
+import { defineAction } from '../define';
+
+export default [
+  defineAction({
+    id: 'nav.home',
+    title: 'Go to Home',
+    section: 'Navigate',
+    icon: Sparkles,
+    keywords: ['today', 'chat', 'assistant'],
+    shortcut: '⌘1',
+    order: 1,
+    run: (c) => c.navigate('/'),
+  }),
+  defineAction({
+    id: 'nav.inbox',
+    title: 'Go to Inbox',
+    section: 'Navigate',
+    icon: Inbox,
+    shortcut: '⌘2',
+    order: 2,
+    run: (c) => c.navigate('/inbox'),
+  }),
+  defineAction({
+    id: 'nav.timeline',
+    title: 'Go to Timeline',
+    section: 'Navigate',
+    icon: CalendarRange,
+    shortcut: '⌘3',
+    order: 3,
+    run: (c) => c.navigate('/timeline'),
+  }),
+  defineAction({
+    id: 'nav.goals',
+    title: 'Go to Goals',
+    section: 'Navigate',
+    icon: Target,
+    shortcut: '⌘4',
+    order: 4,
+    run: (c) => c.navigate('/goals'),
+  }),
+  defineAction({
+    id: 'nav.jobs',
+    title: 'Go to Jobs',
+    section: 'Navigate',
+    icon: Briefcase,
+    shortcut: '⌘5',
+    order: 5,
+    run: (c) => c.navigate('/jobs'),
+  }),
+  defineAction({
+    id: 'nav.settings',
+    title: 'Open Settings',
+    section: 'Navigate',
+    icon: Settings,
+    shortcut: '⌘,',
+    order: 6,
+    run: (c) => c.navigate('/settings'),
+  }),
+];

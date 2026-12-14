@@ -1,0 +1,185 @@
+{
+  "$schema": "https://ani-os.local/schema/anios-1.0.schema.json",
+  "schema_version": "1.0",
+  "import_id": "weekplan-2026-W51",
+  "timezone": "Asia/Kolkata",
+  "source": { "kind": "claude", "note": "Weekly plan, Mon 14 to Sat 19 Dec 2026" },
+  "operations": [
+    {
+      "op": "create_goal",
+      "ref": "g_job",
+      "data": {
+        "title": "Get a senior engineering offer",
+        "project": "Career",
+        "outcome_definition": "Signed offer letter from a product company",
+        "kind": "binary",
+        "deadline": "2027-02-28",
+        "weekly_commit_minutes": 900,
+        "indicators": [
+          { "name": "Applications", "weekly_target": 10 },
+          { "name": "Mock interviews", "weekly_target": 2 }
+        ]
+      }
+    },
+    {
+      "op": "create_goal",
+      "ref": "g_side",
+      "data": {
+        "title": "Enrol 60 Side project students",
+        "project": "Side project",
+        "kind": "numeric",
+        "target_value": 60,
+        "current_value": 18,
+        "unit": "students",
+        "deadline": "2027-03-31",
+        "weekly_commit_minutes": 300
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_mock",
+      "data": {
+        "title": "Interview preparation: system design mock",
+        "project": "Career",
+        "goal_ref": "g_job",
+        "next_action": "Pick a prompt from the list and set a 45 min timer",
+        "done_when": "2 mock answers recorded",
+        "estimate_min": 60,
+        "priority": 1
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_apply",
+      "data": {
+        "title": "Send 5 job applications",
+        "project": "Career",
+        "goal_ref": "g_job",
+        "done_when": "5 applications submitted and logged",
+        "estimate_min": 90,
+        "priority": 1,
+        "due_at": "2026-12-16"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_recruiter",
+      "data": {
+        "title": "Recruiter follow-ups",
+        "project": "Career",
+        "goal_ref": "g_job",
+        "estimate_min": 30,
+        "priority": 2
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_learning",
+      "data": {
+        "title": "Fix Learning driver login",
+        "project": "Learning",
+        "next_action": "Reproduce the OTP timeout on a slow network",
+        "done_when": "Driver can log in on 3G throttling in under 10 s",
+        "estimate_min": 90,
+        "priority": 1,
+        "due_at": "2026-12-15T18:00:00"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_side_webinar",
+      "data": {
+        "title": "Run Side project demo webinar",
+        "project": "Side project",
+        "goal_ref": "g_side",
+        "done_when": "Webinar held and sign-up link shared",
+        "estimate_min": 60,
+        "priority": 2,
+        "due_at": "2026-12-18T19:00:00"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_client",
+      "data": {
+        "title": "Client work: ship profile edit screen",
+        "project": "Client work",
+        "estimate_min": 120,
+        "priority": 2
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_personal",
+      "data": {
+        "title": "Personal: record onboarding explainer",
+        "project": "Personal",
+        "done_when": "60 s video exported",
+        "estimate_min": 90,
+        "priority": 3,
+        "due_at": "2026-12-19"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": { "task_ref": "t_mock", "start_at": "2026-12-14T10:00", "end_at": "2026-12-14T11:00", "kind": "flexible" }
+    },
+    {
+      "op": "create_block",
+      "data": { "task_ref": "t_recruiter", "start_at": "2026-12-14T11:00", "end_at": "2026-12-14T11:30", "kind": "flexible" }
+    },
+    {
+      "op": "create_block",
+      "data": { "title": "Lunch", "start_at": "2026-12-14T13:00", "end_at": "2026-12-14T14:00", "kind": "break" }
+    },
+    {
+      "op": "create_block",
+      "data": { "task_ref": "t_learning", "start_at": "2026-12-15T14:00", "end_at": "2026-12-15T15:30", "kind": "flexible" }
+    },
+    {
+      "op": "create_block",
+      "data": { "task_ref": "t_apply", "start_at": "2026-12-16T10:00", "end_at": "2026-12-16T11:30", "kind": "flexible" }
+    },
+    {
+      "op": "create_block",
+      "data": { "task_ref": "t_client", "start_at": "2026-12-16T15:00", "end_at": "2026-12-16T17:00", "kind": "flexible" }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "title": "Side project team sync",
+        "project": "Side project",
+        "start_at": "2026-12-17T12:00",
+        "end_at": "2026-12-17T12:30",
+        "kind": "meeting",
+        "protected": true
+      }
+    },
+    {
+      "op": "create_block",
+      "data": { "task_ref": "t_side_webinar", "start_at": "2026-12-18T18:00", "end_at": "2026-12-18T19:00", "kind": "fixed" }
+    },
+    {
+      "op": "create_block",
+      "data": { "task_ref": "t_personal", "start_at": "2026-12-19T10:00", "end_at": "2026-12-19T11:30", "kind": "flexible" }
+    },
+    {
+      "op": "record_checkin",
+      "data": {
+        "period_start": "2026-12-14T09:00",
+        "period_end": "2026-12-14T10:00",
+        "label": "Planned the week",
+        "project": "Career",
+        "raw_text": "Spent the first hour writing this week's plan"
+      }
+    },
+    {
+      "op": "log_goal_progress",
+      "data": { "goal_ref": "g_side", "date": "2026-12-13", "value_delta": 3, "note": "3 sign-ups from the Sunday post" }
+    },
+    {
+      "op": "capture_text",
+      "data": { "text": "Idea: Client work referral codes for student ambassadors" }
+    }
+  ]
+}

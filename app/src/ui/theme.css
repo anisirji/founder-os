@@ -1,0 +1,249 @@
+/*
+ * Founder OS design tokens.
+ * Dark-first: `:root` carries the LIGHT values only as the fallback; the app sets `class="dark"` on <html>
+ * by default (DECISIONS #8). All colours are CSS variables so Settings can switch theme at runtime.
+ *
+ * Import order in the app entry CSS:
+ *   @import "tailwindcss";
+ *   @import "tw-animate-css";
+ *   @import "./ui/theme.css";
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --radius: 0.625rem;
+
+  /* neutrals (light) */
+  --background: oklch(0.985 0.002 85);
+  --foreground: oklch(0.22 0.008 270);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.965 0.003 85);
+  --surface-3: oklch(0.935 0.004 85);
+  --border: oklch(0.9 0.005 85);
+  --border-strong: oklch(0.82 0.006 85);
+  --muted: oklch(0.955 0.003 85);
+  --muted-foreground: oklch(0.5 0.01 270);
+  --faint-foreground: oklch(0.64 0.008 270);
+
+  /* actions: neutral primary so project colours keep the meaning */
+  --primary: oklch(0.24 0.01 270);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.945 0.004 85);
+  --secondary-foreground: oklch(0.25 0.01 270);
+  --accent: oklch(0.94 0.006 85);
+  --accent-foreground: oklch(0.22 0.008 270);
+  --ring: oklch(0.6 0.13 285);
+  --ai: oklch(0.55 0.17 295);
+  --ai-soft: oklch(0.55 0.17 295 / 0.1);
+
+  /* status */
+  --success: oklch(0.56 0.13 155);
+  --warning: oklch(0.62 0.14 70);
+  --danger: oklch(0.56 0.19 25);
+  --info: oklch(0.56 0.1 240);
+
+  /* project palette (light: deeper tones, white text on solid) */
+  --project-career: oklch(0.53 0.2 288);
+  --project-side: oklch(0.55 0.13 230);
+  --project-client: oklch(0.55 0.13 160);
+  --project-learning: oklch(0.56 0.19 15);
+  --project-personal: oklch(0.6 0.15 60);
+  --project-unknown: oklch(0.62 0.01 270);
+  --project-fg: oklch(0.99 0 0);
+
+  /* timeline */
+  --lane-divider: oklch(0.88 0.005 85);
+  --now-line: oklch(0.6 0.2 25);
+  --non-working: oklch(0.96 0.003 85);
+  --wave: oklch(0.75 0.01 270);
+  --wave-progress: oklch(0.45 0.12 288);
+
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.04), 0 1px 1px oklch(0 0 0 / 0.03);
+  --shadow-pop: 0 12px 32px -8px oklch(0 0 0 / 0.18), 0 2px 6px oklch(0 0 0 / 0.06);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.165 0.004 270);
+  --foreground: oklch(0.93 0.004 270);
+  --surface: oklch(0.2 0.005 270);
+  --surface-2: oklch(0.235 0.006 270);
+  --surface-3: oklch(0.27 0.007 270);
+  --border: oklch(0.29 0.007 270);
+  --border-strong: oklch(0.36 0.008 270);
+  --muted: oklch(0.235 0.006 270);
+  --muted-foreground: oklch(0.7 0.01 270);
+  --faint-foreground: oklch(0.55 0.01 270);
+
+  --primary: oklch(0.93 0.004 270);
+  --primary-foreground: oklch(0.18 0.005 270);
+  --secondary: oklch(0.27 0.007 270);
+  --secondary-foreground: oklch(0.93 0.004 270);
+  --accent: oklch(0.28 0.008 270);
+  --accent-foreground: oklch(0.95 0.004 270);
+  --ring: oklch(0.72 0.12 285);
+  --ai: oklch(0.76 0.13 295);
+  --ai-soft: oklch(0.76 0.13 295 / 0.12);
+
+  --success: oklch(0.76 0.13 155);
+  --warning: oklch(0.8 0.13 75);
+  --danger: oklch(0.7 0.17 22);
+  --info: oklch(0.75 0.1 235);
+
+  /* project palette (dark: lighter tones, dark text on solid) */
+  --project-career: oklch(0.72 0.15 288);
+  --project-side: oklch(0.76 0.11 228);
+  --project-client: oklch(0.78 0.13 162);
+  --project-learning: oklch(0.72 0.16 15);
+  --project-personal: oklch(0.8 0.13 68);
+  --project-unknown: oklch(0.55 0.01 270);
+  --project-fg: oklch(0.18 0.01 270);
+
+  --lane-divider: oklch(0.3 0.007 270);
+  --now-line: oklch(0.7 0.18 25);
+  --non-working: oklch(0.185 0.004 270);
+  --wave: oklch(0.45 0.01 270);
+  --wave-progress: oklch(0.75 0.13 288);
+
+  --shadow-card: 0 1px 0 oklch(1 0 0 / 0.03) inset, 0 1px 2px oklch(0 0 0 / 0.3);
+  --shadow-pop: 0 16px 40px -8px oklch(0 0 0 / 0.6), 0 0 0 1px oklch(1 0 0 / 0.04);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--surface-2);
+  --color-popover-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--border);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint-foreground: var(--faint-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-ai: var(--ai);
+  --color-ai-soft: var(--ai-soft);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-destructive: var(--danger);
+  --color-info: var(--info);
+  --color-project: var(--project);
+  --color-project-fg: var(--project-fg);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+
+  --font-sans:
+    'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  --font-mono: 'SF Mono', ui-monospace, Menlo, monospace;
+}
+
+/*
+ * Project colour scoping: any element with data-project="career" exposes --project for its subtree,
+ * so `bg-project`, `text-project`, `border-project` and `bg-project/15` work everywhere.
+ */
+[data-project='career'] {
+  --project: var(--project-career);
+}
+[data-project='side'] {
+  --project: var(--project-side);
+}
+[data-project='client'] {
+  --project: var(--project-client);
+}
+[data-project='learning'] {
+  --project: var(--project-learning);
+}
+[data-project='personal'] {
+  --project: var(--project-personal);
+}
+[data-project='unknown'] {
+  --project: var(--project-unknown);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Source styles for recorded activity (also used in legends). */
+@utility src-confirmed {
+  background: var(--project);
+  color: var(--project-fg);
+}
+@utility src-timer {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--project) 62%, transparent) 0 5px,
+      color-mix(in oklab, var(--project) 30%, transparent) 5px 10px
+    ),
+    var(--surface);
+  color: var(--foreground);
+}
+@utility src-suggested {
+  background: color-mix(in oklab, var(--project) 12%, var(--surface));
+  outline: 2px dotted var(--project);
+  outline-offset: -2px;
+  color: var(--foreground);
+}
+@utility src-unknown {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--project-unknown) 22%, transparent) 0 2px,
+      transparent 2px 7px
+    ),
+    var(--surface-2);
+  color: var(--muted-foreground);
+}
+@utility src-plan {
+  background: color-mix(in oklab, var(--project) 20%, var(--surface));
+  box-shadow: inset 3px 0 0 var(--project);
+  color: var(--foreground);
+}
+
+/* cmdk group headings */
+.ani-cmdk-group [cmdk-group-heading] {
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--faint-foreground);
+}

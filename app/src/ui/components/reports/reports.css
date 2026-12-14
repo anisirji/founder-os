@@ -1,0 +1,56 @@
+/*
+ * Report / review charts (moved from worktree/charts). The charts read only these `--viz-*` roles; they are
+ * remapped onto the UI-kit theme (src/ui/theme.css), so light/dark switching and the ONE project palette
+ * (--project-career violet, side sky, client emerald, learning rose, personal amber) come from there.
+ * The chart package's own hex token set and its duplicate --project-* values were removed.
+ *
+ * Non-project series must never borrow a project hue (charts README). The UI-kit palette already spends violet,
+ * sky, emerald, rose and amber on projects, so coverage (metric 1) and plan match (metric 2) are neutral and
+ * told apart by form (bars vs line) and the legend.
+ */
+:root,
+.dark {
+  /* chrome */
+  --viz-page: var(--background);
+  --viz-surface: var(--surface);
+  --viz-surface-2: var(--surface-2);
+  --viz-ink: var(--foreground);
+  --viz-ink-2: var(--muted-foreground);
+  --viz-muted: var(--muted-foreground);
+  --viz-grid: var(--border);
+  --viz-axis: var(--border-strong);
+  --viz-border: var(--border);
+  --viz-focus: var(--ring);
+  --viz-accent: var(--primary);
+  --viz-accent-ink: var(--primary-foreground);
+
+  /* non-project roles */
+  --viz-untracked: var(--border-strong);
+  --viz-untracked-ink: var(--faint-foreground);
+  --viz-deemph: var(--border-strong);
+  --viz-metric-1: var(--muted-foreground);
+  --viz-metric-2: var(--foreground);
+  --viz-target: var(--foreground);
+  --viz-planned-opacity: 0.42;
+
+  /* status (always paired with an icon + label) */
+  --viz-good: var(--success);
+  --viz-warning: var(--warning);
+  --viz-critical: var(--danger);
+}
+
+/* Recharts focus ring (the accessibility layer puts tabIndex on the svg wrapper) */
+.viz-chart .recharts-wrapper:focus-visible,
+.viz-chart .recharts-surface:focus-visible {
+  outline: 2px solid var(--viz-focus);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+.viz-chart .recharts-wrapper:focus:not(:focus-visible),
+.viz-chart .recharts-surface:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.viz-tabular {
+  font-variant-numeric: tabular-nums;
+}

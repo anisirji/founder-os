@@ -1,0 +1,699 @@
+{
+  "$schema": "https://ani-os.local/schema/anios-1.0.schema.json",
+  "schema_version": "1.0",
+  "import_id": "example-plan-alex-v1",
+  "timezone": "UTC",
+  "source": {
+    "kind": "manual",
+    "note": "Example plan for Alex (fictional). Dates are moved to the current week and the timezone to yours on import."
+  },
+  "operations": [
+    {
+      "op": "create_project",
+      "data": {
+        "name": "Career",
+        "area": "career",
+        "color": "#E0A84F"
+      }
+    },
+    {
+      "op": "create_project",
+      "data": {
+        "name": "Side project",
+        "area": "business",
+        "color": "#4FB3A9"
+      }
+    },
+    {
+      "op": "create_project",
+      "data": {
+        "name": "Client work",
+        "area": "business",
+        "color": "#9B7FE0"
+      }
+    },
+    {
+      "op": "create_project",
+      "data": {
+        "name": "Learning",
+        "area": "business",
+        "color": "#E06B5F"
+      }
+    },
+    {
+      "op": "create_project",
+      "data": {
+        "name": "Personal",
+        "area": "business",
+        "color": "#E58A3C"
+      }
+    },
+    {
+      "op": "create_goal",
+      "ref": "g_apps",
+      "data": {
+        "title": "Job applications",
+        "project": "Career",
+        "outcome_definition": "40 tailored applications sent in four weeks, each logged in Jobs.",
+        "kind": "numeric",
+        "target_value": 40,
+        "current_value": 0,
+        "unit": "applications",
+        "deadline": "2027-01-08",
+        "weekly_commit_minutes": 600,
+        "status": "active"
+      }
+    },
+    {
+      "op": "create_goal",
+      "ref": "g_role",
+      "data": {
+        "title": "Land a senior engineering role",
+        "project": "Career",
+        "outcome_definition": "An offer for a senior backend or full-stack role is accepted.",
+        "kind": "binary",
+        "deadline": "2027-03-31",
+        "weekly_commit_minutes": 0,
+        "status": "active",
+        "indicators": [
+          {
+            "name": "Applications",
+            "weekly_target": 10
+          },
+          {
+            "name": "Follow-ups",
+            "weekly_target": 5
+          },
+          {
+            "name": "Interview-prep sessions",
+            "weekly_target": 3
+          }
+        ]
+      }
+    },
+    {
+      "op": "create_goal",
+      "ref": "g_beta",
+      "data": {
+        "title": "Ship the habit-tracker beta",
+        "project": "Side project",
+        "outcome_definition": "Public beta live with sign-up, onboarding and one paid plan.",
+        "kind": "binary",
+        "deadline": "2027-01-31",
+        "weekly_commit_minutes": 360,
+        "status": "active"
+      }
+    },
+    {
+      "op": "create_goal",
+      "ref": "g_users",
+      "data": {
+        "title": "First 50 beta users",
+        "project": "Side project",
+        "outcome_definition": "50 people signed up and used the app at least twice.",
+        "kind": "numeric",
+        "target_value": 50,
+        "current_value": 0,
+        "unit": "users",
+        "deadline": "2027-02-28",
+        "weekly_commit_minutes": 0,
+        "status": "active"
+      }
+    },
+    {
+      "op": "create_goal",
+      "ref": "g_client",
+      "data": {
+        "title": "Deliver the Northwind dashboard v1",
+        "project": "Client work",
+        "outcome_definition": "Dashboard v1 accepted by the client and invoiced.",
+        "kind": "binary",
+        "deadline": "2026-12-31",
+        "weekly_commit_minutes": 480,
+        "status": "active"
+      }
+    },
+    {
+      "op": "create_goal",
+      "ref": "g_course",
+      "data": {
+        "title": "Finish the system design course",
+        "project": "Learning",
+        "outcome_definition": "All 12 modules done, with notes for each.",
+        "kind": "numeric",
+        "target_value": 12,
+        "current_value": 3,
+        "unit": "modules",
+        "deadline": "2027-02-15",
+        "weekly_commit_minutes": 180,
+        "status": "active"
+      }
+    },
+    {
+      "op": "create_goal",
+      "ref": "g_fit",
+      "data": {
+        "title": "Exercise three times a week",
+        "project": "Personal",
+        "outcome_definition": "Three workouts (30+ minutes) every week this quarter.",
+        "kind": "numeric",
+        "target_value": 36,
+        "current_value": 0,
+        "unit": "workouts",
+        "deadline": "2027-03-31",
+        "weekly_commit_minutes": 120,
+        "status": "active"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_apps_mon",
+      "data": {
+        "title": "Send 5 tailored applications",
+        "next_action": "Shortlist 5 roles in Jobs and tailor the resume for the top two.",
+        "done_when": "5 applications logged in Jobs.",
+        "project": "Career",
+        "estimate_min": 120,
+        "priority": 1,
+        "due_at": "2026-12-14T13:00",
+        "status": "todo",
+        "goal_ref": "g_apps"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_apps_wed",
+      "data": {
+        "title": "Send 5 more applications",
+        "next_action": "Pick 5 roles from the saved list.",
+        "done_when": "5 more applications logged in Jobs.",
+        "project": "Career",
+        "estimate_min": 120,
+        "priority": 1,
+        "due_at": "2026-12-16T13:00",
+        "status": "todo",
+        "goal_ref": "g_apps"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_followups",
+      "data": {
+        "title": "Follow up with 5 recruiters",
+        "next_action": "Check Jobs → Needs you for open threads.",
+        "done_when": "5 follow-ups sent.",
+        "project": "Career",
+        "estimate_min": 45,
+        "priority": 2,
+        "due_at": "2026-12-15T18:00",
+        "status": "todo",
+        "goal_ref": "g_role"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_mock",
+      "data": {
+        "title": "Mock interview: system design",
+        "next_action": "Book a slot with a friend and pick a prompt.",
+        "done_when": "One full mock done, notes saved.",
+        "project": "Career",
+        "estimate_min": 60,
+        "priority": 2,
+        "due_at": "2026-12-17T18:00",
+        "status": "todo",
+        "goal_ref": "g_role"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_onboarding",
+      "data": {
+        "title": "Build the onboarding flow",
+        "next_action": "Sketch the three screens, then build the first one.",
+        "done_when": "New users can finish onboarding end to end.",
+        "project": "Side project",
+        "estimate_min": 180,
+        "priority": 1,
+        "due_at": "2026-12-15T20:00",
+        "status": "todo",
+        "goal_ref": "g_beta"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_pricing",
+      "data": {
+        "title": "Write the pricing page",
+        "next_action": "Draft copy for free vs. pro.",
+        "done_when": "Pricing page deployed.",
+        "project": "Side project",
+        "estimate_min": 90,
+        "priority": 2,
+        "due_at": "2026-12-17T20:00",
+        "status": "todo",
+        "goal_ref": "g_beta"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_waitlist",
+      "data": {
+        "title": "Email the waitlist about the beta",
+        "next_action": "Draft a short announcement.",
+        "done_when": "Email sent to the waitlist.",
+        "project": "Side project",
+        "estimate_min": 30,
+        "priority": 3,
+        "due_at": "2026-12-19T12:00",
+        "status": "todo",
+        "goal_ref": "g_users"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_charts",
+      "data": {
+        "title": "Northwind: revenue charts",
+        "next_action": "Wire the revenue endpoint into the chart component.",
+        "done_when": "Charts render real data on staging.",
+        "project": "Client work",
+        "estimate_min": 180,
+        "priority": 1,
+        "due_at": "2026-12-15T18:00",
+        "status": "todo",
+        "goal_ref": "g_client"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_review",
+      "data": {
+        "title": "Northwind: review call prep",
+        "next_action": "List open questions for the client.",
+        "done_when": "Agenda sent before the call.",
+        "project": "Client work",
+        "estimate_min": 45,
+        "priority": 2,
+        "due_at": "2026-12-16T16:00",
+        "status": "todo",
+        "goal_ref": "g_client"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_invoice",
+      "data": {
+        "title": "Send the December invoice",
+        "next_action": "Export hours from the weekly review.",
+        "done_when": "Invoice sent.",
+        "project": "Client work",
+        "estimate_min": 20,
+        "priority": 3,
+        "due_at": "2026-12-18T18:00",
+        "status": "todo"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_module4",
+      "data": {
+        "title": "System design: module 4 (caching)",
+        "next_action": "Watch the lecture and write a one-page summary.",
+        "done_when": "Module 4 notes saved.",
+        "project": "Learning",
+        "estimate_min": 90,
+        "priority": 2,
+        "due_at": "2026-12-16T20:00",
+        "status": "todo",
+        "goal_ref": "g_course"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_module5",
+      "data": {
+        "title": "System design: module 5 (queues)",
+        "next_action": "Watch the lecture and do the exercise.",
+        "done_when": "Module 5 notes saved.",
+        "project": "Learning",
+        "estimate_min": 90,
+        "priority": 3,
+        "due_at": "2026-12-18T20:00",
+        "status": "todo",
+        "goal_ref": "g_course"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_gym",
+      "data": {
+        "title": "Gym: 3 workouts this week",
+        "next_action": "Put the three sessions in the calendar.",
+        "done_when": "Three workouts logged.",
+        "project": "Personal",
+        "estimate_min": 45,
+        "priority": 3,
+        "due_at": "2026-12-19",
+        "status": "todo",
+        "goal_ref": "g_fit"
+      }
+    },
+    {
+      "op": "create_task",
+      "ref": "t_groceries",
+      "data": {
+        "title": "Groceries and meal prep",
+        "next_action": "Write the list.",
+        "done_when": "Fridge stocked for the week.",
+        "project": "Personal",
+        "estimate_min": 60,
+        "priority": 4,
+        "due_at": "2026-12-20",
+        "status": "todo"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-14T09:00",
+        "end_at": "2026-12-14T11:00",
+        "task_ref": "t_apps_mon"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-14T11:00",
+        "end_at": "2026-12-14T12:00",
+        "title": "Interview prep",
+        "project": "Career"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "break",
+        "protected": false,
+        "start_at": "2026-12-14T13:00",
+        "end_at": "2026-12-14T14:00",
+        "title": "Lunch"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-14T14:00",
+        "end_at": "2026-12-14T17:00",
+        "task_ref": "t_charts"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-14T17:30",
+        "end_at": "2026-12-14T18:15",
+        "title": "Gym",
+        "project": "Personal"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-14T19:00",
+        "end_at": "2026-12-14T20:00",
+        "task_ref": "t_module4"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-15T09:00",
+        "end_at": "2026-12-15T10:00",
+        "title": "Interview prep",
+        "project": "Career"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-15T10:00",
+        "end_at": "2026-12-15T12:30",
+        "task_ref": "t_onboarding"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "break",
+        "protected": false,
+        "start_at": "2026-12-15T13:00",
+        "end_at": "2026-12-15T14:00",
+        "title": "Lunch"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "meeting",
+        "protected": true,
+        "start_at": "2026-12-15T14:00",
+        "end_at": "2026-12-15T15:00",
+        "title": "Northwind stand-up",
+        "project": "Client work"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-15T15:00",
+        "end_at": "2026-12-15T17:00",
+        "title": "Northwind: build",
+        "project": "Client work"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-15T17:00",
+        "end_at": "2026-12-15T17:45",
+        "task_ref": "t_followups"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-16T09:00",
+        "end_at": "2026-12-16T11:00",
+        "task_ref": "t_apps_wed"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-16T11:00",
+        "end_at": "2026-12-16T12:00",
+        "task_ref": "t_module4"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "break",
+        "protected": false,
+        "start_at": "2026-12-16T13:00",
+        "end_at": "2026-12-16T14:00",
+        "title": "Lunch"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-16T14:00",
+        "end_at": "2026-12-16T15:30",
+        "task_ref": "t_review"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "meeting",
+        "protected": true,
+        "start_at": "2026-12-16T16:00",
+        "end_at": "2026-12-16T17:00",
+        "title": "Northwind review call",
+        "project": "Client work"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-16T17:30",
+        "end_at": "2026-12-16T18:15",
+        "title": "Gym",
+        "project": "Personal"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-17T09:00",
+        "end_at": "2026-12-17T10:00",
+        "task_ref": "t_mock"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-17T10:00",
+        "end_at": "2026-12-17T12:00",
+        "task_ref": "t_pricing"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "break",
+        "protected": false,
+        "start_at": "2026-12-17T13:00",
+        "end_at": "2026-12-17T14:00",
+        "title": "Lunch"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-17T14:00",
+        "end_at": "2026-12-17T17:00",
+        "title": "Northwind: build",
+        "project": "Client work"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-17T17:00",
+        "end_at": "2026-12-17T18:00",
+        "title": "Networking & follow-ups",
+        "project": "Career"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-18T09:00",
+        "end_at": "2026-12-18T11:00",
+        "title": "Applications",
+        "project": "Career"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-18T11:00",
+        "end_at": "2026-12-18T12:30",
+        "task_ref": "t_module5"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "break",
+        "protected": false,
+        "start_at": "2026-12-18T13:00",
+        "end_at": "2026-12-18T14:00",
+        "title": "Lunch"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-18T14:00",
+        "end_at": "2026-12-18T15:00",
+        "task_ref": "t_invoice"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-18T15:00",
+        "end_at": "2026-12-18T17:00",
+        "title": "Side project: polish",
+        "project": "Side project"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-18T17:30",
+        "end_at": "2026-12-18T18:15",
+        "title": "Gym",
+        "project": "Personal"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-19T10:00",
+        "end_at": "2026-12-19T10:30",
+        "task_ref": "t_waitlist"
+      }
+    },
+    {
+      "op": "create_block",
+      "data": {
+        "kind": "flexible",
+        "protected": false,
+        "start_at": "2026-12-19T10:30",
+        "end_at": "2026-12-19T12:00",
+        "title": "Weekly review"
+      }
+    }
+  ]
+}

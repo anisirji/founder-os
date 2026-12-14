@@ -1,0 +1,66 @@
+# Live demo on GitHub Pages (https://anisirji.github.io/founder-os/).
+# Builds the renderer with the in-browser backend (`pnpm build:demo` → app/out/demo, base /founder-os/) and deploys it.
+# Repository settings → Pages → Source: "GitHub Actions".
+name: Deploy live demo to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      # The demo is a static site: no Electron binary needed to build it.
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      DEMO_BASE: /${{ github.event.repository.name }}/
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: app/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Demo unit tests
+        run: pnpm vitest run tests/unit/demo
+
+      - name: Build the demo
+        run: pnpm build:demo
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/out/demo
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

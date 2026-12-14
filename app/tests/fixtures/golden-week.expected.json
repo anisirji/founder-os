@@ -1,0 +1,200 @@
+{
+  "_meta": {
+    "fixture": "golden-week.json",
+    "how_derived": "Hand-calculated from the local-time tables in CALCULATIONS.md. Cross-checked by scripts/verify.ts (independent minute-by-minute computation) and sql/weekly-report-check.sql.",
+    "timezone": "Asia/Kolkata",
+    "week": { "start_local": "2026-12-07T00:00", "end_local": "2026-12-14T00:00", "first_day": "monday" },
+    "ratio_format": "{ num, den, pct } where pct = round(100*num/den, 2); null when den = 0",
+    "interpretations": {
+      "recorded": "activity_intervals with source IN (timer, confirmed) AND is_work = true AND deleted_at IS NULL. suggested and unknown never count (A-01).",
+      "planned_work_block": "current plan_blocks (superseded_by IS NULL AND deleted_at IS NULL) with kind IN (fixed, flexible, meeting). break blocks are not work (A-02).",
+      "untracked": "planned work minutes - recorded minutes INSIDE planned work blocks (never negative) (A-03).",
+      "plan_match": "a recorded minute matches when interval.project_id = block.project_id AND (block.task_id IS NULL OR interval.task_id = block.task_id) (A-04).",
+      "deviation_event": "maximal run of contiguous recorded minutes inside ONE planned work block that do not match it, with the same (project, task); kept when >= 10 min. Recorded work outside any planned block is reported separately as unplanned_work_min, not as a deviation (A-05). Reason = check-in that wrote the interval.",
+      "goal_effort": "recorded minutes in the week whose task.goal_id = goal; intervals whose task has no goal (or that have no task) count for EVERY active goal of the interval's project (literal 'via task or project') (A-06). Paused/dropped/done goals are not reported.",
+      "goal_result": "numeric: current_value/target_value at snapshot; binary: done flag + each indicator's sum of goal_progress.value_delta in the week where x_indicator_id = indicator (A-07).",
+      "estimate_accuracy": "per project, over all history: tasks with status=done, estimate_min set and >= 1 stopped session; actual = sum(ended_at - started_at - paused_ms); ratio = sum(actual)/sum(estimate). Shown only when n >= 5 (A-08).",
+      "day_split": "intervals and blocks are clipped to local-midnight boundaries in Asia/Kolkata."
+    }
+  },
+  "daily": {
+    "2026-12-07": {
+      "planned_work_min": 480,
+      "recorded_in_plan_min": 455,
+      "matched_min": 405,
+      "untracked_min": 25,
+      "tracking_coverage": { "num": 455, "den": 480, "pct": 94.79 },
+      "plan_match": { "num": 405, "den": 455, "pct": 89.01 },
+      "recorded_work_min": 465,
+      "unplanned_work_min": 10,
+      "career_min": 185,
+      "business_min": 280,
+      "career_share": { "num": 185, "den": 465, "pct": 39.78 },
+      "recorded_by_project": { "prj_career": 185, "prj_side": 70, "prj_client": 90, "prj_learning": 100, "prj_personal": 20 },
+      "planned_by_project": { "prj_career": 210, "prj_side": 90, "prj_client": 120, "prj_learning": 60, "prj_personal": 0 },
+      "deviation_events": [
+        { "start_local": "2026-12-07T11:45", "end_local": "2026-12-07T12:15", "minutes": 30, "recorded_project_id": "prj_learning", "recorded_task_id": null, "planned_block_id": "blk_mon_col", "reason_checkin_id": "chk_mon_14" },
+        { "start_local": "2026-12-07T16:00", "end_local": "2026-12-07T16:20", "minutes": 20, "recorded_project_id": "prj_personal", "recorded_task_id": null, "planned_block_id": "blk_mon_apps", "reason_checkin_id": "chk_mon_17" }
+      ],
+      "checkins": { "answered": 4, "missed": 1, "skipped": 1, "catch_up": 0, "suppressed_due_hours": ["10:00", "13:00", "15:00", "16:00"] }
+    },
+    "2026-12-08": {
+      "planned_work_min": 510,
+      "recorded_in_plan_min": 480,
+      "matched_min": 475,
+      "untracked_min": 30,
+      "tracking_coverage": { "num": 480, "den": 510, "pct": 94.12 },
+      "plan_match": { "num": 475, "den": 480, "pct": 98.96 },
+      "recorded_work_min": 510,
+      "unplanned_work_min": 30,
+      "career_min": 150,
+      "business_min": 360,
+      "career_share": { "num": 150, "den": 510, "pct": 29.41 },
+      "recorded_by_project": { "prj_career": 150, "prj_side": 90, "prj_client": 145, "prj_learning": 5, "prj_personal": 120 },
+      "planned_by_project": { "prj_career": 180, "prj_side": 90, "prj_client": 150, "prj_learning": 0, "prj_personal": 90 },
+      "deviation_events": [],
+      "sub_threshold_mismatches": [
+        { "start_local": "2026-12-08T10:10", "end_local": "2026-12-08T10:15", "minutes": 5, "planned_block_id": "blk_tue_col_v2" }
+      ],
+      "checkins": { "answered": 7, "missed": 0, "skipped": 1, "catch_up": 0, "suppressed_due_hours": ["13:00", "14:00"] }
+    },
+    "2026-12-09": {
+      "planned_work_min": 540,
+      "recorded_in_plan_min": 450,
+      "matched_min": 450,
+      "untracked_min": 90,
+      "tracking_coverage": { "num": 450, "den": 540, "pct": 83.33 },
+      "plan_match": { "num": 450, "den": 450, "pct": 100.0 },
+      "recorded_work_min": 480,
+      "unplanned_work_min": 30,
+      "career_min": 180,
+      "business_min": 300,
+      "career_share": { "num": 180, "den": 480, "pct": 37.5 },
+      "recorded_by_project": { "prj_career": 180, "prj_side": 0, "prj_client": 60, "prj_learning": 120, "prj_personal": 120 },
+      "planned_by_project": { "prj_career": 180, "prj_side": 60, "prj_client": 60, "prj_learning": 120, "prj_personal": 120 },
+      "deviation_events": [],
+      "checkins": { "answered": 7, "missed": 1, "skipped": 0, "catch_up": 1, "suppressed_due_hours": ["13:00", "16:00"], "absorbed_by_catch_up": ["12:00"] }
+    },
+    "2026-12-10": {
+      "planned_work_min": 510,
+      "recorded_in_plan_min": 500,
+      "matched_min": 455,
+      "untracked_min": 10,
+      "tracking_coverage": { "num": 500, "den": 510, "pct": 98.04 },
+      "plan_match": { "num": 455, "den": 500, "pct": 91.0 },
+      "recorded_work_min": 510,
+      "unplanned_work_min": 10,
+      "career_min": 185,
+      "business_min": 325,
+      "career_share": { "num": 185, "den": 510, "pct": 36.27 },
+      "recorded_by_project": { "prj_career": 185, "prj_side": 105, "prj_client": 150, "prj_learning": 70, "prj_personal": 0 },
+      "planned_by_project": { "prj_career": 240, "prj_side": 60, "prj_client": 150, "prj_learning": 60, "prj_personal": 0 },
+      "deviation_events": [
+        { "start_local": "2026-12-10T16:00", "end_local": "2026-12-10T16:45", "minutes": 45, "recorded_project_id": "prj_side", "recorded_task_id": null, "planned_block_id": "blk_thu_sd", "reason_checkin_id": "chk_thu_18" }
+      ],
+      "checkins": { "answered": 6, "missed": 0, "skipped": 0, "catch_up": 1, "suppressed_due_hours": ["13:00", "14:00", "15:00", "16:00", "17:00"] }
+    },
+    "2026-12-11": {
+      "planned_work_min": 495,
+      "recorded_in_plan_min": 455,
+      "matched_min": 440,
+      "untracked_min": 40,
+      "tracking_coverage": { "num": 455, "den": 495, "pct": 91.92 },
+      "plan_match": { "num": 440, "den": 455, "pct": 96.7 },
+      "recorded_work_min": 545,
+      "unplanned_work_min": 90,
+      "career_min": 235,
+      "business_min": 310,
+      "career_share": { "num": 235, "den": 545, "pct": 43.12 },
+      "recorded_by_project": { "prj_career": 235, "prj_side": 15, "prj_client": 105, "prj_learning": 40, "prj_personal": 150 },
+      "planned_by_project": { "prj_career": 255, "prj_side": 0, "prj_client": 120, "prj_learning": 60, "prj_personal": 60 },
+      "deviation_events": [
+        { "start_local": "2026-12-11T17:40", "end_local": "2026-12-11T17:55", "minutes": 15, "recorded_project_id": "prj_side", "recorded_task_id": null, "planned_block_id": "blk_fri_dsa", "reason_checkin_id": "chk_fri_19" }
+      ],
+      "original_plan_work_min_as_imported": 510,
+      "checkins": { "answered": 5, "missed": 0, "skipped": 0, "catch_up": 0, "suppressed_due_hours": ["10:00", "13:00", "16:00", "17:00", "18:00"], "outside_working_hours_not_created": ["20:00"] }
+    },
+    "2026-12-12": {
+      "planned_work_min": 240,
+      "recorded_in_plan_min": 145,
+      "matched_min": 145,
+      "untracked_min": 95,
+      "tracking_coverage": { "num": 145, "den": 240, "pct": 60.42 },
+      "plan_match": { "num": 145, "den": 145, "pct": 100.0 },
+      "recorded_work_min": 145,
+      "unplanned_work_min": 0,
+      "career_min": 45,
+      "business_min": 100,
+      "career_share": { "num": 45, "den": 145, "pct": 31.03 },
+      "recorded_by_project": { "prj_career": 45, "prj_side": 0, "prj_client": 0, "prj_learning": 0, "prj_personal": 100 },
+      "planned_by_project": { "prj_career": 60, "prj_side": 60, "prj_client": 0, "prj_learning": 0, "prj_personal": 120 },
+      "deviation_events": [],
+      "checkins": { "answered": 4, "missed": 4, "skipped": 2, "catch_up": 0, "suppressed_due_hours": [] }
+    },
+    "2026-12-13": {
+      "planned_work_min": 0,
+      "recorded_in_plan_min": 0,
+      "matched_min": 0,
+      "untracked_min": 0,
+      "tracking_coverage": null,
+      "plan_match": null,
+      "recorded_work_min": 0,
+      "unplanned_work_min": 0,
+      "career_min": 0,
+      "business_min": 0,
+      "career_share": null,
+      "recorded_by_project": { "prj_career": 0, "prj_side": 0, "prj_client": 0, "prj_learning": 0, "prj_personal": 0 },
+      "planned_by_project": { "prj_career": 0, "prj_side": 0, "prj_client": 0, "prj_learning": 0, "prj_personal": 0 },
+      "deviation_events": [],
+      "checkins": { "answered": 0, "missed": 0, "skipped": 0, "catch_up": 0, "suppressed_due_hours": [], "note": "Sunday is not a working day: no check-ins scheduled" }
+    }
+  },
+  "weekly": {
+    "planned_work_min": 2775,
+    "recorded_in_plan_min": 2485,
+    "matched_min": 2370,
+    "untracked_min": 290,
+    "tracking_coverage": { "num": 2485, "den": 2775, "pct": 89.55 },
+    "plan_match": { "num": 2370, "den": 2485, "pct": 95.37 },
+    "recorded_work_min": 2655,
+    "unplanned_work_min": 170,
+    "career_min": 980,
+    "business_min": 1675,
+    "career_share": { "num": 980, "den": 2655, "pct": 36.91, "target_pct": 60.0, "meets_target": false },
+    "planned_career_share": { "num": 1125, "den": 2775, "pct": 40.54 },
+    "recorded_by_project": { "prj_career": 980, "prj_side": 280, "prj_client": 550, "prj_learning": 335, "prj_personal": 510 },
+    "planned_by_project": { "prj_career": 1125, "prj_side": 360, "prj_client": 600, "prj_learning": 300, "prj_personal": 390 },
+    "deviation_events": { "count": 4, "total_min": 110 },
+    "goal_effort": {
+      "gol_job": { "minutes": 640, "weekly_commit_minutes": 900, "pct": 71.11, "via_task_min": 550, "via_project_min": 90 },
+      "gol_dsa": { "minutes": 430, "weekly_commit_minutes": 300, "pct": 143.33, "via_task_min": 340, "via_project_min": 90 },
+      "gol_ast": { "minutes": 280, "weekly_commit_minutes": 300, "pct": 93.33, "via_task_min": 160, "via_project_min": 120 },
+      "gol_col": { "minutes": 550, "weekly_commit_minutes": 480, "pct": 114.58, "via_task_min": 490, "via_project_min": 60 },
+      "gol_bes": { "minutes": 335, "weekly_commit_minutes": 180, "pct": 186.11, "via_task_min": 260, "via_project_min": 75 }
+    },
+    "goal_effort_alternatives": {
+      "task_link_only": { "gol_job": 550, "gol_dsa": 340, "gol_ast": 160, "gol_col": 490, "gol_bes": 260 },
+      "project_fallback_only_if_single_active_goal": { "gol_job": 550, "gol_dsa": 340, "gol_ast": 280, "gol_col": 550, "gol_bes": 335 }
+    },
+    "goal_effort_excluded": { "gol_pd_beta": "status paused — not reported (would be 510 min via project if included)" },
+    "goal_result": {
+      "gol_dsa": { "kind": "numeric", "current_value": 56, "target_value": 150, "pct": 37.33, "week_delta": 16 },
+      "gol_ast": { "kind": "numeric", "current_value": 24, "target_value": 60, "pct": 40.0, "week_delta": 6 },
+      "gol_bes": { "kind": "numeric", "current_value": 11, "target_value": 20, "pct": 55.0, "week_delta": 6 },
+      "gol_job": { "kind": "binary", "done": false, "indicators": { "ind_job_apps": { "name": "Applications", "actual": 12, "weekly_target": 10 }, "ind_job_mocks": { "name": "Mock interviews", "actual": 2, "weekly_target": 3 } } },
+      "gol_col": { "kind": "binary", "done": false, "indicators": { "ind_col_merged": { "name": "Features merged", "actual": 3, "weekly_target": 3 } } }
+    },
+    "estimate_accuracy": {
+      "prj_career": { "n": 8, "shown": true, "actual_min": 575, "estimate_min": 615, "ratio": 0.935, "mean_of_ratios": 0.9479 },
+      "prj_client": { "n": 5, "shown": true, "actual_min": 660, "estimate_min": 690, "ratio": 0.9565, "mean_of_ratios": 0.96 },
+      "prj_side": { "n": 1, "shown": false },
+      "prj_learning": { "n": 2, "shown": false },
+      "prj_personal": { "n": 3, "shown": false }
+    },
+    "checkins": { "answered": 33, "missed": 6, "skipped": 4, "total": 43, "catch_up": 2, "pending_at_snapshot": 0 }
+  },
+  "prefill_samples": [
+    { "checkin_id": "chk_mon_18", "period_local": ["2026-12-07T17:00", "2026-12-07T18:00"], "planned_title": "Fix driver login OTP bug", "timer_min": 60, "untracked_min": 0 },
+    { "checkin_id": "chk_thu_10", "period_local": ["2026-12-10T09:00", "2026-12-10T10:00"], "planned_title": "Mock interview: behavioural", "timer_min": 0, "untracked_min": 60 }
+  ]
+}

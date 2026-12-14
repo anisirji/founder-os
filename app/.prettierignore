@@ -1,0 +1,13 @@
+out
+dist
+node_modules
+pnpm-lock.yaml
+src/core/db/migrations
+.tmp
+resources
+# generated / exactly-compared assets (tests compare them byte for byte)
+src/core/importexport/schema
+src/core/importexport/examples
+# QA fixtures copied verbatim from worktree/qa (compared by value in tests)
+tests/fixtures
+src/core/importexport/seed

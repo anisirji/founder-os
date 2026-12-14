@@ -1,0 +1,388 @@
+{
+  "version": 1,
+  "description": "Example weekday templates and weekly project map for Alex (fictional). Times are local (settings timezone).",
+  "career_share": {
+    "mon_sat_work_minutes": 2805,
+    "career_minutes": 1200,
+    "share": 0.428
+  },
+  "day_templates": [
+    {
+      "weekday": "monday",
+      "name": "Workday",
+      "blocks": [
+        {
+          "start": "09:00",
+          "end": "11:00",
+          "title": "Job search",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "11:00",
+          "end": "12:00",
+          "title": "Interview prep",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "12:00",
+          "end": "13:00",
+          "title": "Lunch",
+          "project": null,
+          "kind": "break",
+          "focus_project_slot": false
+        },
+        {
+          "start": "13:00",
+          "end": "16:00",
+          "title": "Focus project of the day",
+          "project": null,
+          "kind": "flexible",
+          "focus_project_slot": true
+        },
+        {
+          "start": "16:00",
+          "end": "17:00",
+          "title": "Networking & follow-ups",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "17:30",
+          "end": "18:15",
+          "title": "Exercise",
+          "project": "Personal",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "19:00",
+          "end": "20:00",
+          "title": "Learning",
+          "project": "Learning",
+          "kind": "flexible",
+          "focus_project_slot": false
+        }
+      ]
+    },
+    {
+      "weekday": "tuesday",
+      "name": "Workday",
+      "blocks": [
+        {
+          "start": "09:00",
+          "end": "11:00",
+          "title": "Job search",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "11:00",
+          "end": "12:00",
+          "title": "Interview prep",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "12:00",
+          "end": "13:00",
+          "title": "Lunch",
+          "project": null,
+          "kind": "break",
+          "focus_project_slot": false
+        },
+        {
+          "start": "13:00",
+          "end": "16:00",
+          "title": "Focus project of the day",
+          "project": null,
+          "kind": "flexible",
+          "focus_project_slot": true
+        },
+        {
+          "start": "16:00",
+          "end": "17:00",
+          "title": "Networking & follow-ups",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "17:30",
+          "end": "18:15",
+          "title": "Exercise",
+          "project": "Personal",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "19:00",
+          "end": "20:00",
+          "title": "Learning",
+          "project": "Learning",
+          "kind": "flexible",
+          "focus_project_slot": false
+        }
+      ]
+    },
+    {
+      "weekday": "wednesday",
+      "name": "Workday",
+      "blocks": [
+        {
+          "start": "09:00",
+          "end": "11:00",
+          "title": "Job search",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "11:00",
+          "end": "12:00",
+          "title": "Interview prep",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "12:00",
+          "end": "13:00",
+          "title": "Lunch",
+          "project": null,
+          "kind": "break",
+          "focus_project_slot": false
+        },
+        {
+          "start": "13:00",
+          "end": "16:00",
+          "title": "Focus project of the day",
+          "project": null,
+          "kind": "flexible",
+          "focus_project_slot": true
+        },
+        {
+          "start": "16:00",
+          "end": "17:00",
+          "title": "Networking & follow-ups",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "17:30",
+          "end": "18:15",
+          "title": "Exercise",
+          "project": "Personal",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "19:00",
+          "end": "20:00",
+          "title": "Learning",
+          "project": "Learning",
+          "kind": "flexible",
+          "focus_project_slot": false
+        }
+      ]
+    },
+    {
+      "weekday": "thursday",
+      "name": "Workday",
+      "blocks": [
+        {
+          "start": "09:00",
+          "end": "11:00",
+          "title": "Job search",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "11:00",
+          "end": "12:00",
+          "title": "Interview prep",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "12:00",
+          "end": "13:00",
+          "title": "Lunch",
+          "project": null,
+          "kind": "break",
+          "focus_project_slot": false
+        },
+        {
+          "start": "13:00",
+          "end": "16:00",
+          "title": "Focus project of the day",
+          "project": null,
+          "kind": "flexible",
+          "focus_project_slot": true
+        },
+        {
+          "start": "16:00",
+          "end": "17:00",
+          "title": "Networking & follow-ups",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "17:30",
+          "end": "18:15",
+          "title": "Exercise",
+          "project": "Personal",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "19:00",
+          "end": "20:00",
+          "title": "Learning",
+          "project": "Learning",
+          "kind": "flexible",
+          "focus_project_slot": false
+        }
+      ]
+    },
+    {
+      "weekday": "friday",
+      "name": "Workday",
+      "blocks": [
+        {
+          "start": "09:00",
+          "end": "11:00",
+          "title": "Job search",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "11:00",
+          "end": "12:00",
+          "title": "Interview prep",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "12:00",
+          "end": "13:00",
+          "title": "Lunch",
+          "project": null,
+          "kind": "break",
+          "focus_project_slot": false
+        },
+        {
+          "start": "13:00",
+          "end": "16:00",
+          "title": "Focus project of the day",
+          "project": null,
+          "kind": "flexible",
+          "focus_project_slot": true
+        },
+        {
+          "start": "16:00",
+          "end": "17:00",
+          "title": "Networking & follow-ups",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "17:30",
+          "end": "18:15",
+          "title": "Exercise",
+          "project": "Personal",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "19:00",
+          "end": "20:00",
+          "title": "Learning",
+          "project": "Learning",
+          "kind": "flexible",
+          "focus_project_slot": false
+        }
+      ]
+    },
+    {
+      "weekday": "saturday",
+      "name": "Light day",
+      "blocks": [
+        {
+          "start": "10:00",
+          "end": "12:00",
+          "title": "Side project",
+          "project": "Side project",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "12:00",
+          "end": "13:00",
+          "title": "Weekly review",
+          "project": null,
+          "kind": "flexible",
+          "focus_project_slot": false
+        }
+      ]
+    },
+    {
+      "weekday": "sunday",
+      "name": "Rest",
+      "blocks": [
+        {
+          "start": "10:00",
+          "end": "11:00",
+          "title": "Plan next week",
+          "project": null,
+          "kind": "flexible",
+          "focus_project_slot": false
+        }
+      ]
+    }
+  ],
+  "project_map": [
+    {
+      "weekday": "monday",
+      "project": "Client work"
+    },
+    {
+      "weekday": "tuesday",
+      "project": "Side project"
+    },
+    {
+      "weekday": "wednesday",
+      "project": "Client work"
+    },
+    {
+      "weekday": "thursday",
+      "project": "Side project"
+    },
+    {
+      "weekday": "friday",
+      "project": "Client work"
+    },
+    {
+      "weekday": "saturday",
+      "project": "Side project"
+    },
+    {
+      "weekday": "sunday",
+      "project": null,
+      "label": "Rest"
+    }
+  ]
+}

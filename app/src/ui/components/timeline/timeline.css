@@ -1,0 +1,184 @@
+/*
+ * Two-lane timeline styling on top of FullCalendar v7 (skeleton.css + classic theme).
+ * Imported by TwoLaneTimeline.tsx. Uses tokens from ui/theme.css.
+ */
+
+/* Map FullCalendar's classic palette onto Founder OS tokens (both themes follow automatically). */
+.ani-timeline,
+.ani-timeline [data-color-scheme] {
+  --fc-classic-button: var(--surface-2);
+  --fc-classic-button-border: var(--border);
+  --fc-classic-button-strong: var(--surface-3);
+  --fc-classic-button-strong-border: var(--border-strong);
+  --fc-classic-button-outline: var(--ring);
+  --fc-classic-button-foreground: var(--foreground);
+  --fc-classic-primary: var(--foreground);
+  --fc-classic-primary-foreground: var(--background);
+  --fc-classic-event: var(--surface-3);
+  --fc-classic-event-contrast: var(--foreground);
+  --fc-classic-highlight: color-mix(in oklab, var(--ring) 18%, transparent);
+  --fc-classic-today: transparent;
+  --fc-classic-now: var(--now-line);
+  --fc-classic-background: var(--surface);
+  --fc-classic-faint: color-mix(in oklab, var(--foreground) 3%, transparent);
+  --fc-classic-muted: color-mix(in oklab, var(--foreground) 6%, transparent);
+  --fc-classic-strong: color-mix(in oklab, var(--foreground) 12%, transparent);
+  --fc-classic-foreground: var(--foreground);
+  --fc-classic-faint-foreground: var(--faint-foreground);
+  --fc-classic-muted-foreground: var(--muted-foreground);
+  --fc-classic-border: color-mix(in oklab, var(--border) 75%, transparent);
+  --fc-classic-strong-border: var(--border-strong);
+  font-size: 12px;
+  color: var(--foreground);
+}
+
+/* Day lanes: a hairline down the middle separates Plan | Recorded. */
+.ani-timeline .ani-day-lane {
+  background-image: linear-gradient(
+    to right,
+    transparent calc(50% - 0.5px),
+    var(--lane-divider) calc(50% - 0.5px),
+    var(--lane-divider) calc(50% + 0.5px),
+    transparent calc(50% + 0.5px)
+  );
+}
+.ani-timeline .ani-day-lane.ani-today {
+  background-color: color-mix(in oklab, var(--foreground) 2.5%, transparent);
+}
+
+/* ---- Lane positioning: override FullCalendar's inline harness inset (see lanes.ts). ---- */
+.ani-timeline :has(> .ani-ev) {
+  margin-inline: 0 !important;
+}
+.ani-timeline :has(> .ani-lane-plan.ani-trk-0-1) {
+  inset-inline: calc(0% + 3px) calc(50% + 3px) !important;
+}
+.ani-timeline :has(> .ani-lane-plan.ani-trk-0-2) {
+  inset-inline: calc(0% + 3px) calc(75% + 1px) !important;
+}
+.ani-timeline :has(> .ani-lane-plan.ani-trk-1-2) {
+  inset-inline: calc(25% + 1px) calc(50% + 3px) !important;
+}
+.ani-timeline :has(> .ani-lane-plan.ani-trk-0-3) {
+  inset-inline: calc(0% + 3px) calc(83.3333% + 1px) !important;
+}
+.ani-timeline :has(> .ani-lane-plan.ani-trk-1-3) {
+  inset-inline: calc(16.6667% + 1px) calc(66.6667% + 1px) !important;
+}
+.ani-timeline :has(> .ani-lane-plan.ani-trk-2-3) {
+  inset-inline: calc(33.3333% + 1px) calc(50% + 3px) !important;
+}
+.ani-timeline :has(> .ani-lane-rec.ani-trk-0-1) {
+  inset-inline: calc(50% + 3px) calc(0% + 3px) !important;
+}
+.ani-timeline :has(> .ani-lane-rec.ani-trk-0-2) {
+  inset-inline: calc(50% + 3px) calc(25% + 1px) !important;
+}
+.ani-timeline :has(> .ani-lane-rec.ani-trk-1-2) {
+  inset-inline: calc(75% + 1px) calc(0% + 3px) !important;
+}
+.ani-timeline :has(> .ani-lane-rec.ani-trk-0-3) {
+  inset-inline: calc(50% + 3px) calc(33.3333% + 1px) !important;
+}
+.ani-timeline :has(> .ani-lane-rec.ani-trk-1-3) {
+  inset-inline: calc(66.6667% + 1px) calc(16.6667% + 1px) !important;
+}
+.ani-timeline :has(> .ani-lane-rec.ani-trk-2-3) {
+  inset-inline: calc(83.3333% + 1px) calc(0% + 3px) !important;
+}
+/* Overlays sit above normal plan blocks in the plan lane. */
+.ani-timeline :has(> .ani-ghost) {
+  z-index: 20 !important;
+}
+.ani-timeline :has(> .ani-superseded) {
+  z-index: 15 !important;
+  pointer-events: none;
+}
+
+/* Strip the theme's event chrome; our eventContent paints the block. */
+.ani-timeline .ani-ev {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden;
+  color: var(--foreground) !important;
+}
+.ani-timeline .ani-ev:focus-visible {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 1px !important;
+}
+.ani-timeline .ani-ev > :first-child {
+  height: 100%;
+}
+
+.ani-block {
+  height: 100%;
+  width: 100%;
+  border-radius: 6px;
+  padding: 3px 6px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.25;
+  font-size: 11.5px;
+  transition:
+    filter 120ms ease,
+    opacity 120ms ease;
+}
+.ani-ev:hover .ani-block {
+  filter: brightness(1.06);
+}
+.ani-block-compact {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding-block: 1px;
+}
+
+.ani-dimmed .ani-block {
+  opacity: 0.35;
+}
+.ani-break .ani-block {
+  background: var(--surface-2);
+  box-shadow: inset 3px 0 0 var(--border-strong);
+  color: var(--muted-foreground);
+}
+
+.ani-block-ghost {
+  background: color-mix(in oklab, var(--project) 10%, color-mix(in oklab, var(--surface) 70%, transparent));
+  outline: 1.5px dashed var(--project);
+  outline-offset: -1.5px;
+  backdrop-filter: blur(2px);
+}
+.ani-ghost-remove .ani-block-ghost {
+  outline-color: var(--danger);
+  background: color-mix(in oklab, var(--danger) 8%, transparent);
+}
+.ani-ghost-remove .ani-title {
+  text-decoration: line-through;
+}
+.ani-block-superseded {
+  background: transparent;
+  outline: 1.5px dashed color-mix(in oklab, var(--foreground) 45%, transparent);
+  outline-offset: -1.5px;
+  color: var(--muted-foreground);
+}
+.ani-block-superseded .ani-title {
+  text-decoration: line-through;
+}
+
+/* Month summaries */
+.ani-timeline .ani-month-summary {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 2px !important;
+}
+
+/* Drag/resize mirror keeps the lane look */
+.ani-timeline .ani-ev.fc-event-mirror,
+.ani-timeline [class*='mirror'] .ani-block {
+  opacity: 0.85;
+}

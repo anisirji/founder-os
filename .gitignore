@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+app/out/
+app/dist/
+app/.tmp/
+app/test-results/
+app/playwright-report/
+app/coverage/
+release/
+*.log
+.env
+.env.*

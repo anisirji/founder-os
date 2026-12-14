@@ -1,0 +1,429 @@
+{
+  "version": 1,
+  "description": "Default weekday templates and weekly project map (DECISIONS 19, rebalanced per DECISIONS 23 to reach the 60% career target). Times are local (settings timezone).",
+  "career_share": {
+    "mon_sat_work_minutes": 3180,
+    "career_minutes": 1950,
+    "share": 0.613
+  },
+  "day_templates": [
+    {
+      "weekday": "monday",
+      "name": "Workday",
+      "blocks": [
+        {
+          "start": "09:00",
+          "end": "12:00",
+          "title": "Job hunt",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "12:00",
+          "end": "13:00",
+          "title": "Interview prep",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "13:00",
+          "end": "14:00",
+          "title": "Break",
+          "project": null,
+          "kind": "break",
+          "focus_project_slot": false
+        },
+        {
+          "start": "14:00",
+          "end": "15:30",
+          "title": "Side project growth",
+          "project": "Side project",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "15:30",
+          "end": "16:00",
+          "title": "Networking & recruiter follow-ups",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "16:00",
+          "end": "18:00",
+          "title": "Delivery (focus project of the day)",
+          "project": null,
+          "kind": "flexible",
+          "focus_project_slot": true
+        },
+        {
+          "start": "19:00",
+          "end": "20:00",
+          "title": "Career follow-ups & admin",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        }
+      ]
+    },
+    {
+      "weekday": "tuesday",
+      "name": "Workday",
+      "blocks": [
+        {
+          "start": "09:00",
+          "end": "12:00",
+          "title": "Job hunt",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "12:00",
+          "end": "13:00",
+          "title": "Interview prep",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "13:00",
+          "end": "14:00",
+          "title": "Break",
+          "project": null,
+          "kind": "break",
+          "focus_project_slot": false
+        },
+        {
+          "start": "14:00",
+          "end": "15:30",
+          "title": "Side project growth",
+          "project": "Side project",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "15:30",
+          "end": "16:00",
+          "title": "Networking & recruiter follow-ups",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "16:00",
+          "end": "18:00",
+          "title": "Delivery (focus project of the day)",
+          "project": null,
+          "kind": "flexible",
+          "focus_project_slot": true
+        },
+        {
+          "start": "19:00",
+          "end": "20:00",
+          "title": "Career follow-ups & admin",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        }
+      ]
+    },
+    {
+      "weekday": "wednesday",
+      "name": "Workday",
+      "blocks": [
+        {
+          "start": "09:00",
+          "end": "12:00",
+          "title": "Job hunt",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "12:00",
+          "end": "13:00",
+          "title": "Interview prep",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "13:00",
+          "end": "14:00",
+          "title": "Break",
+          "project": null,
+          "kind": "break",
+          "focus_project_slot": false
+        },
+        {
+          "start": "14:00",
+          "end": "15:30",
+          "title": "Side project growth",
+          "project": "Side project",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "15:30",
+          "end": "16:00",
+          "title": "Networking & recruiter follow-ups",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "16:00",
+          "end": "18:00",
+          "title": "Delivery (focus project of the day)",
+          "project": null,
+          "kind": "flexible",
+          "focus_project_slot": true
+        },
+        {
+          "start": "19:00",
+          "end": "20:00",
+          "title": "Career follow-ups & admin",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        }
+      ]
+    },
+    {
+      "weekday": "thursday",
+      "name": "Workday",
+      "blocks": [
+        {
+          "start": "09:00",
+          "end": "12:00",
+          "title": "Job hunt",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "12:00",
+          "end": "13:00",
+          "title": "Interview prep",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "13:00",
+          "end": "14:00",
+          "title": "Break",
+          "project": null,
+          "kind": "break",
+          "focus_project_slot": false
+        },
+        {
+          "start": "14:00",
+          "end": "15:30",
+          "title": "Side project growth",
+          "project": "Side project",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "15:30",
+          "end": "16:00",
+          "title": "Networking & recruiter follow-ups",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "16:00",
+          "end": "18:00",
+          "title": "Delivery (focus project of the day)",
+          "project": null,
+          "kind": "flexible",
+          "focus_project_slot": true
+        },
+        {
+          "start": "19:00",
+          "end": "20:00",
+          "title": "Career follow-ups & admin",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        }
+      ]
+    },
+    {
+      "weekday": "friday",
+      "name": "Workday",
+      "blocks": [
+        {
+          "start": "09:00",
+          "end": "12:00",
+          "title": "Job hunt",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "12:00",
+          "end": "13:00",
+          "title": "Interview prep",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "13:00",
+          "end": "14:00",
+          "title": "Break",
+          "project": null,
+          "kind": "break",
+          "focus_project_slot": false
+        },
+        {
+          "start": "14:00",
+          "end": "15:30",
+          "title": "Side project growth",
+          "project": "Side project",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "15:30",
+          "end": "16:00",
+          "title": "Networking & recruiter follow-ups",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "16:00",
+          "end": "18:00",
+          "title": "Delivery (focus project of the day)",
+          "project": null,
+          "kind": "flexible",
+          "focus_project_slot": true
+        },
+        {
+          "start": "19:00",
+          "end": "20:00",
+          "title": "Career follow-ups & admin",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        }
+      ]
+    },
+    {
+      "weekday": "saturday",
+      "name": "Closure day",
+      "blocks": [
+        {
+          "start": "09:00",
+          "end": "12:00",
+          "title": "Job hunt",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "12:00",
+          "end": "13:00",
+          "title": "Interview revision",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "13:00",
+          "end": "14:00",
+          "title": "Break",
+          "project": null,
+          "kind": "break",
+          "focus_project_slot": false
+        },
+        {
+          "start": "14:00",
+          "end": "15:00",
+          "title": "Career follow-ups (job-tracker clean-up)",
+          "project": "Career",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "15:00",
+          "end": "16:00",
+          "title": "Side project business review",
+          "project": "Side project",
+          "kind": "flexible",
+          "focus_project_slot": false
+        },
+        {
+          "start": "16:00",
+          "end": "17:30",
+          "title": "Pending deliverables (finish leftover urgent work)",
+          "project": null,
+          "kind": "flexible",
+          "focus_project_slot": true
+        },
+        {
+          "start": "17:30",
+          "end": "18:00",
+          "title": "Next-week planning, clean task board, parking-lot review",
+          "project": null,
+          "kind": "flexible",
+          "focus_project_slot": false
+        }
+      ]
+    },
+    {
+      "weekday": "sunday",
+      "name": "Rest & weekly review",
+      "blocks": [
+        {
+          "start": "18:00",
+          "end": "18:45",
+          "title": "Weekly review (light)",
+          "project": null,
+          "kind": "flexible",
+          "focus_project_slot": false
+        }
+      ]
+    }
+  ],
+  "project_map": [
+    {
+      "weekday": "monday",
+      "project": "Client work"
+    },
+    {
+      "weekday": "tuesday",
+      "project": "Learning"
+    },
+    {
+      "weekday": "wednesday",
+      "project": "Client work"
+    },
+    {
+      "weekday": "thursday",
+      "project": "Learning"
+    },
+    {
+      "weekday": "friday",
+      "project": "Client work"
+    },
+    {
+      "weekday": "saturday",
+      "project": null,
+      "label": "Pending deliverables"
+    },
+    {
+      "weekday": "sunday",
+      "project": null,
+      "label": "Rest & weekly review"
+    }
+  ]
+}
