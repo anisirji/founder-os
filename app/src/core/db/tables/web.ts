@@ -26,6 +26,10 @@ export const webPasskeys = sqliteTable(
     addedVia: text('added_via').notNull(),
     lastUsedAt: text('last_used_at'),
     revokedAt: text('revoked_at'),
+    /** remembered browsers only: scrypt hash of the browser's password (null for passkeys) */
+    passwordHash: text('password_hash'),
+    /** remembered browsers only: wrong passwords in a row (the browser is revoked at the limit) */
+    failedAttempts: integer('failed_attempts').notNull().default(0),
   },
   (t) => [uniqueIndex('web_passkeys_credential_idx').on(t.credentialId)],
 );

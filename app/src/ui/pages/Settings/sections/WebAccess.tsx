@@ -338,7 +338,7 @@ export default function WebAccessSection() {
                 <KeyRound className="mr-1.5 inline size-3.5 text-muted-foreground" />
                 {p.device_name}{' '}
                 <span className="text-xs text-muted-foreground">
-                  · {p.kind === 'browser' ? 'remembered browser, no passkey · ' : ''}
+                  · {p.kind === 'browser' ? 'browser with password · ' : ''}
                   {p.rp_id} · last used {when(p.last_used_at)}
                 </span>
               </span>

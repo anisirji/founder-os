@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { KeyRound, Loader2, MonitorCheck, ShieldCheck, Smartphone } from 'lucide-react';
+import { KeyRound, Loader2, LockKeyhole, MonitorCheck, ShieldCheck, Smartphone } from 'lucide-react';
 import {
   browserSupportsWebAuthn,
   startAuthentication,
@@ -11,29 +11,37 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { authPost, authStatus, guessDeviceName, AuthError, type AuthStatus } from './api';
 
+const PASSWORD_MIN = 4;
+
 /**
- * Sign-in page of the web version (DECISIONS §35, lock 2 — passkeys). Two paths:
+ * Sign-in page of the web version (DECISIONS §35, lock 2). Three paths:
  * - "Sign in with passkey" (Touch ID / Face ID) when this site already has a passkey;
  * - "Add this device": the one-time code shown in Founder OS on the Mac (Settings → Web access, or from a browser
  *   that is already signed in), then a new passkey for this device — or, on a device that cannot make passkeys,
- *   "Use without a passkey": the same code remembers this browser (HttpOnly cookie, 90 days from last use).
+ *   "Use a password instead": the same code plus a short password remembers this browser;
+ * - a remembered browser coming back: its password (5 wrong tries → it must be paired again).
  */
 export function LoginPage() {
   const [status, setStatus] = useState<AuthStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'login' | 'pair' | 'trust' | null>(null);
-  const [mode, setMode] = useState<'login' | 'pair'>('login');
+  const [busy, setBusy] = useState<'login' | 'pair' | 'trust' | 'unlock' | null>(null);
+  const [mode, setMode] = useState<'login' | 'pair' | 'unlock'>('login');
   const [code, setCode] = useState('');
   const [deviceName, setDeviceName] = useState(guessDeviceName);
   const [grant, setGrant] = useState<string | null>(null);
   const supported = browserSupportsWebAuthn();
+  /** pairing without a passkey: choose this browser's password */
+  const [noPasskey, setNoPasskey] = useState(!supported);
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
 
   useEffect(() => {
     authStatus()
       .then((s) => {
         if (s.signedIn) return window.location.replace('/');
         setStatus(s);
-        if (!s.passkeys || !browserSupportsWebAuthn()) setMode('pair');
+        if (s.browser) setMode('unlock');
+        else if (!s.passkeys || !browserSupportsWebAuthn()) setMode('pair');
       })
       .catch((e: Error) => setError(e.message));
   }, []);
@@ -58,8 +66,7 @@ export function LoginPage() {
     }
   }
 
-  async function pair(e: FormEvent) {
-    e.preventDefault();
+  async function pair() {
     setError(null);
     setBusy('pair');
     try {
@@ -86,9 +93,13 @@ export function LoginPage() {
 
   async function trust() {
     setError(null);
+    if (password !== confirm) return setError('The two passwords do not match.');
     setBusy('trust');
     try {
-      await authPost('/auth/device/trust', grant ? { grant, deviceName } : { code, deviceName });
+      await authPost(
+        '/auth/device/trust',
+        grant ? { grant, deviceName, password } : { code, deviceName, password },
+      );
       done();
     } catch (err) {
       if (err instanceof AuthError && err.reason) setGrant(null);
@@ -98,7 +109,44 @@ export function LoginPage() {
     }
   }
 
+  async function unlock(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setBusy('unlock');
+    try {
+      await authPost('/auth/device/unlock', { password });
+      done();
+    } catch (err) {
+      setPassword('');
+      if (err instanceof AuthError && (err.reason === 'locked' || err.reason === 'not_remembered')) {
+        setStatus((s) => (s ? { ...s, browser: null } : s));
+        setMode('pair');
+      }
+      setError(friendly(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function forget() {
+    setError(null);
+    try {
+      await authPost('/auth/device/forget', {});
+    } catch {
+      /* nothing to undo: pairing again replaces the cookie */
+    }
+    setStatus((s) => (s ? { ...s, browser: null } : s));
+    setPassword('');
+    setMode(status?.passkeys && supported ? 'login' : 'pair');
+  }
+
+  function submitPair(e: FormEvent) {
+    e.preventDefault();
+    void (noPasskey ? trust() : pair());
+  }
+
   const codeReady = !!grant || code.replace(/[^A-Z0-9]/gi, '').length === 8;
+  const passwordReady = password.length >= PASSWORD_MIN && confirm.length >= PASSWORD_MIN;
 
   return (
     <main className="flex min-h-full items-center justify-center bg-background p-4 text-foreground">
@@ -112,6 +160,8 @@ export function LoginPage() {
                 <span className="inline-flex items-center gap-1">
                   <ShieldCheck className="size-3.5 text-success" /> {status.accessEmail}
                 </span>
+              ) : mode === 'unlock' ? (
+                'Runs on your Mac. Enter this browser’s password.'
               ) : (
                 'Runs on your Mac. Sign in with a passkey.'
               )}
@@ -119,7 +169,49 @@ export function LoginPage() {
           </div>
         </div>
 
-        {mode === 'login' && supported ? (
+        {mode === 'unlock' ? (
+          <form className="flex flex-col gap-3" onSubmit={(e) => void unlock(e)}>
+            <p className="text-sm text-muted-foreground">
+              This browser is remembered as <strong>{status?.browser?.deviceName}</strong>.
+            </p>
+            <label className="flex flex-col gap-1 text-sm">
+              Password
+              <Input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                autoFocus
+                data-testid="web-unlock-password"
+              />
+            </label>
+            <Button
+              size="lg"
+              type="submit"
+              disabled={busy !== null || password.length < PASSWORD_MIN}
+              data-testid="web-unlock-submit"
+            >
+              {busy === 'unlock' ? <Loader2 className="animate-spin" /> : <LockKeyhole />} Sign in
+            </Button>
+            {status?.passkeys && supported ? (
+              <button
+                type="button"
+                className="text-sm text-muted-foreground hover:text-foreground"
+                onClick={() => setMode('login')}
+              >
+                Sign in with a passkey instead
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="text-sm text-muted-foreground hover:text-foreground"
+              onClick={() => void forget()}
+              data-testid="web-unlock-forget"
+            >
+              Forget this browser
+            </button>
+          </form>
+        ) : mode === 'login' && supported ? (
           <div className="flex flex-col gap-3">
             <Button
               size="lg"
@@ -139,14 +231,15 @@ export function LoginPage() {
             </button>
           </div>
         ) : (
-          <form className="flex flex-col gap-3" onSubmit={(e) => void pair(e)}>
+          <form className="flex flex-col gap-3" onSubmit={submitPair}>
             <p className="text-sm text-muted-foreground">
               On your Mac, open Founder OS → Settings → Web access and choose{' '}
               <strong>Pair a new device</strong>. Enter the code it shows.
             </p>
             {grant ? (
               <p className="text-sm text-success">
-                Code accepted. Create the passkey for this device, or use it without one.
+                Code accepted.{' '}
+                {noPasskey ? 'Choose a password for this browser.' : 'Create the passkey for this device.'}
               </p>
             ) : (
               <label className="flex flex-col gap-1 text-sm">
@@ -172,34 +265,84 @@ export function LoginPage() {
                 data-testid="web-pair-device"
               />
             </label>
-            {supported ? (
-              <Button
-                size="lg"
-                type="submit"
-                disabled={busy !== null || !codeReady}
-                data-testid="web-pair-submit"
-              >
-                {busy === 'pair' ? <Loader2 className="animate-spin" /> : <Smartphone />} Create passkey
-              </Button>
-            ) : null}
-            <Button
-              size="lg"
-              type="button"
-              variant={supported ? 'outline' : 'default'}
-              disabled={busy !== null || !codeReady}
-              onClick={() => void trust()}
-              data-testid="web-pair-trust"
-            >
-              {busy === 'trust' ? <Loader2 className="animate-spin" /> : <MonitorCheck />} Use without a
-              passkey
-            </Button>
-            <p className="text-xs text-muted-foreground">
-              {supported
-                ? 'No passkey option on this device? Use it without one: this browser stays signed in'
-                : 'This browser cannot create passkeys, so it will be remembered instead: it stays signed in'}{' '}
-              until you sign out, revoke it on your Mac, or leave it unused for 90 days. Only on your own
-              device.
-            </p>
+
+            {noPasskey ? (
+              <>
+                <label className="flex flex-col gap-1 text-sm">
+                  Password for this browser
+                  <Input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="new-password"
+                    maxLength={64}
+                    placeholder={`At least ${PASSWORD_MIN} characters`}
+                    data-testid="web-trust-password"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  Repeat password
+                  <Input
+                    type="password"
+                    value={confirm}
+                    onChange={(e) => setConfirm(e.target.value)}
+                    autoComplete="new-password"
+                    maxLength={64}
+                    data-testid="web-trust-confirm"
+                  />
+                </label>
+                <Button
+                  size="lg"
+                  type="submit"
+                  disabled={busy !== null || !codeReady || !passwordReady}
+                  data-testid="web-pair-trust"
+                >
+                  {busy === 'trust' ? <Loader2 className="animate-spin" /> : <MonitorCheck />} Remember this
+                  browser
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  {supported ? '' : 'This browser cannot create passkeys. '}It will ask for this password when
+                  you sign in again. After 5 wrong tries it is locked out and needs a new code from your Mac.
+                </p>
+                {supported ? (
+                  <button
+                    type="button"
+                    className="text-sm text-muted-foreground hover:text-foreground"
+                    onClick={() => setNoPasskey(false)}
+                  >
+                    Create a passkey instead
+                  </button>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <Button
+                  size="lg"
+                  type="submit"
+                  disabled={busy !== null || !codeReady}
+                  data-testid="web-pair-submit"
+                >
+                  {busy === 'pair' ? <Loader2 className="animate-spin" /> : <Smartphone />} Create passkey
+                </Button>
+                <Button
+                  size="lg"
+                  type="button"
+                  variant="outline"
+                  disabled={busy !== null}
+                  onClick={() => {
+                    setError(null);
+                    setNoPasskey(true);
+                  }}
+                  data-testid="web-pair-no-passkey"
+                >
+                  <LockKeyhole /> Use a password instead
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  No passkey option on this device? Use a short password for this browser instead.
+                </p>
+              </>
+            )}
+
             {status?.passkeys && supported ? (
               <button
                 type="button"

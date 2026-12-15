@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import {
   generateAuthenticationOptions,
@@ -26,7 +26,8 @@ const CEREMONY_TTL_MS = 5 * 60_000;
 /**
  * Remembered browsers (no passkey): for devices that cannot create one (no screen lock, no Windows Hello, …).
  * Allowed only with the same pairing code from the Mac; the browser keeps a random secret in an HttpOnly cookie and
- * this table keeps its SHA-256 in `public_key`. Rows share the passkey table so listing, revoking and session
+ * this table keeps its SHA-256 in `public_key`. A new session needs that cookie AND the browser's short password
+ * (scrypt); after MAX_PASSWORD_ATTEMPTS wrong passwords the browser is revoked and must be paired again. Rows share the passkey table so listing, revoking and session
  * checks work unchanged; `credential_id` starts with `device:` (never valid base64url, so never a WebAuthn id).
  */
 export const DEVICE_PREFIX = 'device:';
@@ -34,7 +35,28 @@ export const DEVICE_PREFIX = 'device:';
 export const DEVICE_IDLE_MS = 90 * 24 * 3600_000;
 export const isRememberedBrowser = (row: Pick<WebPasskeyRow, 'credentialId'>) =>
   row.credentialId.startsWith(DEVICE_PREFIX);
+export const PASSWORD_MIN = 4;
+export const PASSWORD_MAX = 64;
+export const MAX_PASSWORD_ATTEMPTS = 5;
 const sha256 = (v: string) => createHash('sha256').update(v, 'utf8').digest();
+const SCRYPT = { N: 16384, r: 8, p: 1 } as const;
+
+export function hashPassword(password: string): string {
+  const salt = randomBytes(16);
+  const hash = scryptSync(password.normalize('NFKC'), salt, 32, SCRYPT);
+  return `scrypt$${salt.toString('base64url')}$${hash.toString('base64url')}`;
+}
+
+export function checkPassword(password: string, stored: string | null): boolean {
+  const [kind, salt, hash] = (stored ?? '').split('$');
+  if (kind !== 'scrypt' || !salt || !hash) return false;
+  const want = Buffer.from(hash, 'base64url');
+  const got = scryptSync(password.normalize('NFKC'), Buffer.from(salt, 'base64url'), want.length, SCRYPT);
+  return want.length === got.length && timingSafeEqual(want, got);
+}
+
+export type UnlockResult =
+  { ok: true; row: WebPasskeyRow } | { ok: false; locked: boolean; attemptsLeft: number };
 
 export type PasskeySource = 'desktop' | 'session';
 
@@ -87,7 +109,7 @@ export class PasskeyService {
   }
 
   /** Remember this browser without a passkey; the returned token goes in the device cookie (shown nowhere else). */
-  createRememberedBrowser(o: { rpId: string; deviceName: string; via: PasskeySource }): {
+  createRememberedBrowser(o: { rpId: string; deviceName: string; via: PasskeySource; password: string }): {
     token: string;
     row: WebPasskeyRow;
   } {
@@ -109,13 +131,15 @@ export class PasskeyService {
       addedVia: o.via,
       lastUsedAt: iso,
       revokedAt: null,
+      passwordHash: hashPassword(o.password),
+      failedAttempts: 0,
     };
     this.db.insert(webPasskeys).values(row).run();
     return { token: `${id}.${secret}`, row };
   }
 
-  /** The remembered browser for a device cookie (and marks it used), or null. */
-  verifyRememberedBrowser(token: string | undefined, rpId: string): WebPasskeyRow | null {
+  /** The remembered browser for a device cookie, or null (does not sign in: that needs its password). */
+  rememberedBrowser(token: string | undefined, rpId: string): WebPasskeyRow | null {
     if (!token || token.length > 200) return null;
     const dot = token.indexOf('.');
     if (dot < 1) return null;
@@ -124,15 +148,29 @@ export class PasskeyService {
     const want = Buffer.from(row.publicKey, 'hex');
     const got = sha256(token.slice(dot + 1));
     if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
-    const t = this.now();
-    if (t.getTime() - Date.parse(row.lastUsedAt ?? row.createdAt) > DEVICE_IDLE_MS) return null;
-    const iso = t.toISOString();
+    if (this.now().getTime() - Date.parse(row.lastUsedAt ?? row.createdAt) > DEVICE_IDLE_MS) return null;
+    return row;
+  }
+
+  /** Check a remembered browser's password: success resets the counter, the last allowed miss revokes it. */
+  unlockRememberedBrowser(row: WebPasskeyRow, password: string): UnlockResult {
+    const iso = this.now().toISOString();
+    if (password.length <= PASSWORD_MAX && checkPassword(password, row.passwordHash)) {
+      this.db
+        .update(webPasskeys)
+        .set({ failedAttempts: 0, lastUsedAt: iso, updatedAt: iso })
+        .where(eq(webPasskeys.id, row.id))
+        .run();
+      return { ok: true, row: { ...row, failedAttempts: 0, lastUsedAt: iso, updatedAt: iso } };
+    }
+    const failed = row.failedAttempts + 1;
+    const locked = failed >= MAX_PASSWORD_ATTEMPTS || !row.passwordHash;
     this.db
       .update(webPasskeys)
-      .set({ lastUsedAt: iso, updatedAt: iso })
+      .set({ failedAttempts: failed, updatedAt: iso, ...(locked ? { revokedAt: iso } : {}) })
       .where(eq(webPasskeys.id, row.id))
       .run();
-    return { ...row, lastUsedAt: iso, updatedAt: iso };
+    return { ok: false, locked, attemptsLeft: locked ? 0 : MAX_PASSWORD_ATTEMPTS - failed };
   }
 
   /** Active (not revoked) passkeys and remembered browsers, optionally for one RP ID. */
@@ -229,6 +267,8 @@ export class PasskeyService {
       addedVia: c.via ?? 'desktop',
       lastUsedAt: iso,
       revokedAt: null,
+      passwordHash: null,
+      failedAttempts: 0,
     };
     try {
       this.db.insert(webPasskeys).values(row).run();

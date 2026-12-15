@@ -6,6 +6,8 @@ export interface AuthStatus {
   passkeys: number;
   rpId: string;
   accessEmail: string | null;
+  /** this browser is remembered without a passkey: sign in with its password */
+  browser: { deviceName: string } | null;
 }
 
 export class AuthError extends Error {

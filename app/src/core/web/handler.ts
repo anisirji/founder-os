@@ -25,13 +25,13 @@ import { runInWebContext } from './context';
 import { parseCookies, serializeCookie } from './cookies';
 import { checkCsrf, checkSameOrigin } from './csrf';
 import type { PairingCodes, PairingSource } from './pairing';
-import { DEVICE_IDLE_MS, isRememberedBrowser, PasskeyError, type PasskeyService } from './passkeys';
+import { DEVICE_IDLE_MS, PASSWORD_MAX, PASSWORD_MIN, PasskeyError, type PasskeyService } from './passkeys';
 import { webBlockReason } from './policy';
 import { SESSION_COOKIE, type WebSessionStore } from './sessions';
 import type { EventStreams } from './sse';
 import { resolveStatic, securityHeaders, sendStatic } from './static';
 import { decodeWire, encodeWire, WireError } from './wire';
-import type { WebSessionRow } from '../db/tables/web';
+import type { WebPasskeyRow, WebSessionRow } from '../db/tables/web';
 
 /** Where a request arrived. */
 export interface WebSite {
@@ -94,6 +94,7 @@ const GRANT_TTL_MS = 10 * 60_000;
 /** remembered browser (no passkey): HttpOnly secret that mints a new session when the old one ends */
 export const DEVICE_COOKIE = '__Host-fos_device';
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+const cookies = (req: IncomingMessage) => parseCookies(req.headers.cookie);
 
 export type WebHandler = (req: IncomingMessage, res: ServerResponse, site: WebSite) => Promise<boolean>;
 
@@ -103,12 +104,6 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
   const maxBody = d.maxBodyBytes ?? 64 * 1024 * 1024;
   /** pairing grants: a consumed code lets that browser retry the passkey prompt for 10 minutes */
   const grants = new Map<string, { via: PairingSource; expiresAt: number }>();
-  /** cookies decided before the route ran (a session minted from the device cookie), merged into the response */
-  const pendingCookies = new WeakMap<ServerResponse, string[]>();
-  const withPending = (res: ServerResponse, own: string | string[] | undefined): string[] => [
-    ...(pendingCookies.get(res) ?? []),
-    ...(own === undefined ? [] : Array.isArray(own) ? own : [own]),
-  ];
 
   function json(
     res: ServerResponse,
@@ -119,25 +114,21 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
   ) {
     if (res.headersSent) return void res.end();
     const text = JSON.stringify(body);
-    const cookies = withPending(res, headers['set-cookie']);
     res.writeHead(status, {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'no-store',
       ...securityHeaders(site.secure),
       ...headers,
-      ...(cookies.length ? { 'set-cookie': cookies } : {}),
     });
     res.end(text);
   }
 
   function redirect(res: ServerResponse, site: WebSite, to: string, headers: Record<string, string> = {}) {
-    const cookies = withPending(res, headers['set-cookie']);
     res.writeHead(302, {
       location: to,
       'cache-control': 'no-store',
       ...securityHeaders(site.secure),
       ...headers,
-      ...(cookies.length ? { 'set-cookie': cookies } : {}),
     });
     res.end();
   }
@@ -273,6 +264,7 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
     ip: string,
     session: WebSessionRow | null,
     accessEmail: string | null,
+    browser: WebPasskeyRow | null,
   ): Promise<void> {
     const wait = limiter.take('auth', ip);
     if (wait) {
@@ -293,6 +285,8 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
         passkeys: d.passkeys.listPasskeys(site.rpId).length,
         rpId: site.rpId,
         accessEmail,
+        /** this browser is remembered (no passkey): ask for its password */
+        browser: browser ? { deviceName: browser.deviceName } : null,
       });
     }
     if (method !== 'POST') return json(res, site, 405, { error: 'Method not allowed' });
@@ -306,16 +300,81 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
       if (session) {
         d.sessions.revoke(session.id);
         d.streams.close(session.id);
-        // signing out of a remembered browser forgets it (it would sign straight back in otherwise)
-        const pk = d.passkeys.get(session.passkeyId);
-        if (pk && isRememberedBrowser(pk)) {
-          d.passkeys.revoke(pk.id);
-          d.sessions.revokeForPasskey(pk.id);
-        }
         d.audit.write({ event: 'logout', ok: true, sessionId: session.id, passkeyId: session.passkeyId, ip });
         d.onChange?.();
       }
+      return json(res, site, 200, { ok: true }, { 'set-cookie': clearCookie() });
+    }
+
+    if (path === '/auth/device/forget') {
+      // "forget this browser" on the sign-in page: revoke it, its sessions and the cookie
+      if (browser) {
+        d.passkeys.revoke(browser.id);
+        d.sessions.revokeForPasskey(browser.id);
+        d.audit.write({ event: 'passkey_revoked', ok: true, passkeyId: browser.id, detail: 'forgotten', ip });
+        d.onChange?.();
+      }
       return json(res, site, 200, { ok: true }, { 'set-cookie': [clearCookie(), clearDeviceCookie()] });
+    }
+
+    if (path === '/auth/device/unlock') {
+      const b = await body(req);
+      if (!browser)
+        return json(
+          res,
+          site,
+          403,
+          {
+            error: 'This browser is not remembered any more. Pair it again with a code from your Mac.',
+            reason: 'not_remembered',
+          },
+          { 'set-cookie': clearDeviceCookie() },
+        );
+      const r = d.passkeys.unlockRememberedBrowser(browser, typeof b.password === 'string' ? b.password : '');
+      if (!r.ok) {
+        d.audit.write({
+          event: 'login',
+          ok: false,
+          passkeyId: browser.id,
+          detail: r.locked ? 'wrong password, browser locked out' : 'wrong password',
+          ip,
+          email: accessEmail,
+        });
+        d.onChange?.();
+        if (r.locked) {
+          d.sessions.revokeForPasskey(browser.id);
+          d.notify?.(
+            'Founder OS: web browser locked out',
+            `"${browser.deviceName}" had too many wrong passwords. Pair it again to use it.`,
+          );
+          return json(
+            res,
+            site,
+            403,
+            {
+              error: 'Too many wrong passwords. Pair this browser again with a code from your Mac.',
+              reason: 'locked',
+            },
+            { 'set-cookie': clearDeviceCookie() },
+          );
+        }
+        return json(res, site, 401, {
+          error: `Wrong password. ${r.attemptsLeft} ${r.attemptsLeft === 1 ? 'try' : 'tries'} left.`,
+          attemptsLeft: r.attemptsLeft,
+        });
+      }
+      const dt = cookies(req)[DEVICE_COOKIE]!;
+      const s = await startSession(req, res, site, browser.id, ip, accessEmail, {}, [deviceCookie(dt)]);
+      d.audit.write({
+        event: 'login',
+        ok: true,
+        sessionId: s.id,
+        passkeyId: browser.id,
+        ip,
+        email: accessEmail,
+        detail: 'remembered browser + password',
+      });
+      return;
     }
 
     if (path === '/auth/device/trust') {
@@ -325,6 +384,11 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
         typeof b.deviceName === 'string' && b.deviceName.trim()
           ? b.deviceName.trim().slice(0, 80)
           : 'Browser';
+      const password = typeof b.password === 'string' ? b.password : '';
+      if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX)
+        return json(res, site, 400, {
+          error: `Choose a password of ${PASSWORD_MIN} to ${PASSWORD_MAX} characters for this browser.`,
+        });
       sweepGrants();
       let via: PairingSource;
       if (session) via = 'session';
@@ -337,18 +401,23 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
         via = g.via;
         grants.delete(g.grant);
       }
-      const { token: dt, row: pk } = d.passkeys.createRememberedBrowser({ rpId: site.rpId, deviceName, via });
+      const { token: dt, row: pk } = d.passkeys.createRememberedBrowser({
+        rpId: site.rpId,
+        deviceName,
+        via,
+        password,
+      });
       d.audit.write({
         event: 'register',
         ok: true,
         passkeyId: pk.id,
-        detail: `${pk.deviceName} (remembered browser, no passkey)`,
+        detail: `${pk.deviceName} (remembered browser, password)`,
         ip,
         email: accessEmail,
       });
       d.notify?.(
         'Founder OS: new web device',
-        `"${pk.deviceName}" can now open Founder OS on the web (no passkey; revoke in Settings → Web access).`,
+        `"${pk.deviceName}" can now open Founder OS on the web with its password (revoke in Settings → Web access).`,
       );
       if (session) {
         // a signed-in browser switching to "remember me": keep its session, add the device cookie
@@ -365,7 +434,7 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
         passkeyId: pk.id,
         ip,
         email: accessEmail,
-        detail: 'remembered browser',
+        detail: 'remembered browser + password',
       });
       return;
     }
@@ -618,47 +687,14 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
     }
 
     // ---- lock 2: passkey session
-    const cookies = parseCookies(req.headers.cookie);
-    let token = cookies[SESSION_COOKIE];
-    let session = d.sessions.verify(token, site.rpId);
-    const mintsSession =
-      path === '/' ||
-      path === '/index.html' ||
-      path === '/login' ||
-      path.startsWith('/api/') ||
-      (path.startsWith('/auth/') && path !== '/auth/logout');
-    if (!session && cookies[DEVICE_COOKIE] && mintsSession) {
-      // remembered browser (no passkey): its session ended → start a new one silently
-      const pk = d.passkeys.verifyRememberedBrowser(cookies[DEVICE_COOKIE], site.rpId);
-      if (pk) {
-        const s = d.sessions.create({
-          passkeyId: pk.id,
-          rpId: site.rpId,
-          userAgent: one(req.headers['user-agent']) ?? null,
-          ip,
-          accessEmail,
-        });
-        token = s.token;
-        session = s.row;
-        pendingCookies.set(res, [
-          sessionCookie(s.token, d.sessions.cookieMaxAge(s.row)),
-          deviceCookie(cookies[DEVICE_COOKIE]),
-        ]);
-        d.audit.write({
-          event: 'login',
-          ok: true,
-          sessionId: s.row.id,
-          passkeyId: pk.id,
-          ip,
-          email: accessEmail,
-          detail: 'remembered browser',
-        });
-        d.onChange?.();
-      }
-    }
+    const jar = cookies(req);
+    const token = jar[SESSION_COOKIE];
+    const session = d.sessions.verify(token, site.rpId);
+    // remembered browser (no passkey): its cookie alone never signs in; /auth/device/unlock needs its password
+    const browser = session ? null : d.passkeys.rememberedBrowser(jar[DEVICE_COOKIE], site.rpId);
 
     if (path.startsWith('/auth/')) {
-      await handleAuth(req, res, site, path, ip, session, accessEmail);
+      await handleAuth(req, res, site, path, ip, session, accessEmail, browser);
       return true;
     }
     if (path.startsWith('/api/')) {
@@ -679,10 +715,7 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
         json(res, site, 503, { error: 'The web UI is not built' });
         return true;
       }
-      res.setHeader(
-        'set-cookie',
-        withPending(res, sessionCookie(token ?? '', d.sessions.cookieMaxAge(session))),
-      );
+      res.setHeader('set-cookie', sessionCookie(token ?? '', d.sessions.cookieMaxAge(session)));
       sendStatic(res, file, { secure: site.secure, method });
       return true;
     }
