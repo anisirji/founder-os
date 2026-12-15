@@ -3,7 +3,7 @@ import { cn } from '@ui/lib/utils';
 import { usePreference, useSetPreference } from '../../../hooks/preferences';
 import { SettingRow } from '../SettingRow';
 
-export const section: SectionMeta = { id: 'appearance', title: 'Appearance', order: 900 };
+export const section: SectionMeta = { id: 'appearance', title: 'Appearance', order: 900, group: 'general' };
 
 const OPTIONS = [
   { value: 'dark', label: 'Dark' },

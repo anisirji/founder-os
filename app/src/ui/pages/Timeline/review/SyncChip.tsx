@@ -4,6 +4,7 @@ import { cn } from '../../../lib/utils';
 import { toast } from '../../../components/toast';
 import { useSyncStatus } from '../../../hooks/calendar';
 import { run } from '../../../lib/ani';
+import { goToSetting } from '../../Settings/goTo';
 
 const TONE: Record<string, string> = {
   ok: 'text-muted-foreground',
@@ -25,7 +26,7 @@ export function SyncChip() {
         : 'error';
   const onClick = async () => {
     if (data.action === 'reconnect' || data.action === 'connect')
-      return navigate('/settings#settings-google-calendar');
+      return goToSetting(navigate, 'google-calendar');
     try {
       await run('calendar_action', { action: 'sync_now' });
     } catch (e) {

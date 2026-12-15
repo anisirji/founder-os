@@ -10,7 +10,7 @@ import { useCommandMutation, useCommandQuery } from '../../../lib/query';
 import { SettingRow } from '../SettingRow';
 import { McpGroups } from '../mcp/McpGroups';
 
-export const section: SectionMeta = { id: 'mcp', title: 'MCP server', order: 600 };
+export const section: SectionMeta = { id: 'mcp', title: 'MCP server', order: 600, group: 'remote' };
 
 const CLIENTS = [
   { value: 'claudeCode', label: 'Claude Code (HTTP)' },

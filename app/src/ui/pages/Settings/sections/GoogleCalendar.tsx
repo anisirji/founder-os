@@ -11,7 +11,12 @@ import { run } from '../../../lib/ani';
 import { useCommandMutation } from '../../../lib/query';
 import { SettingRow } from '../SettingRow';
 
-export const section: SectionMeta = { id: 'google-calendar', title: 'Google Calendar', order: 500 };
+export const section: SectionMeta = {
+  id: 'google-calendar',
+  title: 'Google Calendar',
+  order: 500,
+  group: 'calendar',
+};
 
 type Cal = { id: string; summary: string; primary: boolean; selected: boolean; isAppCalendar: boolean };
 

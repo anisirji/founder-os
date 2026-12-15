@@ -5,7 +5,13 @@ import { Kbd } from '../../../components/ui/kbd';
 import { usePreference } from '../../../hooks/preferences';
 import { SettingRow } from '../SettingRow';
 
-export const section: SectionMeta = { id: 'hotkeys', title: 'Hotkeys', order: 850, desktopOnly: true };
+export const section: SectionMeta = {
+  id: 'hotkeys',
+  title: 'Hotkeys',
+  order: 850,
+  desktopOnly: true,
+  group: 'general',
+};
 
 const SYMBOL: Record<string, string> = {
   Alt: '⌥',

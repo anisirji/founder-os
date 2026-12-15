@@ -37,6 +37,7 @@ test('tool groups, remote access via a fake tunnel, consent, setup guide copy', 
   l = await launchApp();
   const { page, app, dataDir } = l;
   await page.getByTestId('nav-settings').click();
+  await page.getByTestId('settings-tab-remote').click();
 
   // Groups: jobs on for local by default; switching it off applies at once.
   await expect(page.getByTestId('mcp-group-jobs-local')).toHaveAttribute('data-state', 'on');
@@ -142,6 +143,7 @@ test('access tokens: create (shown once), use on the remote /mcp, get_server_inf
   l = await launchApp();
   const { page, dataDir } = l;
   await page.getByTestId('nav-settings').click();
+  await page.getByTestId('settings-tab-remote').click();
 
   // No named-tunnel hostname by default: the token help asks for one instead of showing a URL.
   await expect(page.getByTestId('mcp-tokens-url')).toHaveText('your remote MCP URL');

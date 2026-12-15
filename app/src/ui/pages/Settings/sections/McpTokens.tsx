@@ -9,7 +9,12 @@ import { useCommandMutation, useCommandQuery } from '../../../lib/query';
 import { SettingRow } from '../SettingRow';
 import { useMcpRemoteEvents } from '../mcp/useMcpRemoteEvents';
 
-export const section: SectionMeta = { id: 'mcp-tokens', title: 'Access tokens (Codex anywhere)', order: 615 };
+export const section: SectionMeta = {
+  id: 'mcp-tokens',
+  title: 'Access tokens (Codex anywhere)',
+  order: 615,
+  group: 'remote',
+};
 
 type Group = 'core' | 'jobs' | 'extended';
 const GROUPS: Array<{ id: Group; label: string }> = [

@@ -5,7 +5,7 @@ import { toast } from '../../../components/toast';
 import { usePreference, useSetPreference } from '../../../hooks/preferences';
 import { SettingRow } from '../SettingRow';
 
-export const section: SectionMeta = { id: 'profile', title: 'Profile', order: 50 };
+export const section: SectionMeta = { id: 'profile', title: 'Profile', order: 50, group: 'general' };
 
 /** `profile.name`: what the Home greeting and the AI call you. */
 export default function ProfileSection() {

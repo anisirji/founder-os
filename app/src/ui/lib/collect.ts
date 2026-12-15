@@ -6,6 +6,8 @@ export interface SectionMeta {
   title: string;
   /** lower first; see CONVENTIONS.md for the reserved ranges */
   order: number;
+  /** Settings tab the section belongs to (pages/Settings/groups.ts); other pages ignore it */
+  group?: string;
   /** hidden in the web version (DECISIONS §34): Mac-only settings such as global hotkeys or launch at login */
   desktopOnly?: boolean;
   /** shown only in the live demo (src/ui/demo) */

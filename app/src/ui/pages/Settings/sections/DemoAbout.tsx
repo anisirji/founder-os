@@ -6,7 +6,13 @@ import { Button } from '../../../components/ui/button';
 import { SettingRow } from '../SettingRow';
 
 /** Live demo only (src/ui/demo): what this page is, where the data lives, and where to get the real app. */
-export const section: SectionMeta = { id: 'demo', title: 'About this demo', order: 10, demoOnly: true };
+export const section: SectionMeta = {
+  id: 'demo',
+  title: 'About this demo',
+  order: 10,
+  demoOnly: true,
+  group: 'demo',
+};
 
 const LINKS = [
   { href: DEMO_REPO_URL, label: 'Source on GitHub' },

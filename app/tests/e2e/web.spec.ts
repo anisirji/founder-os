@@ -34,6 +34,7 @@ test('web: pair with a desktop code, passkey sign-in, live updates both ways, un
 
   // Desktop: Settings → Web access → turn the web version on.
   await desk.getByTestId('nav-settings').click();
+  await desk.getByTestId('settings-tab-remote').click();
   const toggle = desk.getByTestId('settings-web-toggle');
   await toggle.scrollIntoViewIfNeeded();
   await expect(toggle).toHaveAttribute('data-state', 'off');
@@ -160,7 +161,7 @@ test('web: pair with a desktop code, passkey sign-in, live updates both ways, un
   await web.screenshot({ path: join(SHOTS, 'web-inbox-phone.png') });
 
   // Settings in the browser: no Mac-only sections; this browser is marked; sign out.
-  await web.goto(`${base}/#/settings`);
+  await web.goto(`${base}/#/settings?tab=remote`);
   await expect(web.getByTestId('settings-section-web-access')).toBeVisible();
   await expect(web.locator('#settings-hotkeys')).toHaveCount(0);
   await expect(web.locator('#settings-startup')).toHaveCount(0);
@@ -183,6 +184,7 @@ test('web: pair with a desktop code, passkey sign-in, live updates both ways, un
 
   // Desktop Settings shows the audit trail and the Access status (not configured on localhost).
   await desk.getByTestId('nav-settings').click();
+  await desk.getByTestId('settings-tab-remote').click();
   await desk.getByTestId('settings-section-web-access').scrollIntoViewIfNeeded();
   await expect(desk.getByTestId('web-access-state')).toHaveText('Not configured');
   await desk

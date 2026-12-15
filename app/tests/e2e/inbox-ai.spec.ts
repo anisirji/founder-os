@@ -106,6 +106,7 @@ test.describe('without AI keys', () => {
   test('Settings → AI shows the provider, key state and the transcription notice', async () => {
     const { page } = l;
     await page.getByTestId('nav-settings').click();
+    await page.getByTestId('settings-tab-ai').click();
     const provider = page.getByTestId('settings-ai-provider');
     await expect(provider).toHaveAttribute('data-value', 'anthropic');
     await expect(page.getByTestId('settings-ai-key-anthropic')).toHaveAttribute('data-has-key', 'false');
@@ -250,6 +251,7 @@ test.describe('with a scripted AI provider (ANI_AI_MOCK)', () => {
       'Learning login fix',
     );
     await page.getByTestId('nav-settings').click();
+    await page.getByTestId('settings-tab-ai').click();
     await expect(page.getByTestId('settings-ai-usage-today')).toHaveAttribute('data-value', '2');
   });
 });

@@ -15,6 +15,7 @@ export const section: SectionMeta = {
   id: 'mcp-remote',
   title: 'Remote access (ChatGPT, Codex anywhere)',
   order: 610,
+  group: 'remote',
 };
 
 /** Placeholder for the named-tunnel hostname (DECISIONS §33); you type your own. */

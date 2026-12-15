@@ -1,4 +1,4 @@
-import { app, dialog, nativeTheme } from 'electron';
+import { app, dialog, nativeTheme, powerSaveBlocker } from 'electron';
 import { getPreference } from '@core/preferences/read';
 import { setPlatform } from '@core/platform';
 import { runRenameFollowUp } from '@core/platform/renameNotice';
@@ -7,6 +7,7 @@ import { createRuntime, type Runtime } from '@core/runtime';
 import { registerIpc } from './ipc';
 import { configureDataDir, dataPaths } from './paths';
 import { createElectronPlatform } from './platform/electron-platform';
+import { applyAutostart } from './platform/autostart';
 import { createTray, type TrayController } from './platform/tray';
 import { runSmokeTest } from './smoke';
 import { discoverAllServices } from './services';
@@ -23,11 +24,19 @@ const userData = dataDir.dir;
 let runtime: Runtime | null = null;
 let tray: TrayController | null = null;
 let stopServices: StopFn | null = null;
+/** powerSaveBlocker id while "keep the Mac awake" is on */
+let awakeBlocker: number | null = null;
 
 function applyPreferences(rt: Runtime) {
   nativeTheme.themeSource = getPreference(rt.db, 'ui.theme');
-  const launch = getPreference(rt.db, 'system.launch_at_login');
-  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: launch });
+  applyAutostart(getPreference(rt.db, 'system.launch_at_login'));
+  // Always on: no idle system sleep (the display may still sleep), so the tunnel and MCP stay reachable.
+  const awake = getPreference(rt.db, 'system.keep_awake');
+  if (awake && awakeBlocker === null) awakeBlocker = powerSaveBlocker.start('prevent-app-suspension');
+  if (!awake && awakeBlocker !== null) {
+    powerSaveBlocker.stop(awakeBlocker);
+    awakeBlocker = null;
+  }
 }
 
 async function boot() {

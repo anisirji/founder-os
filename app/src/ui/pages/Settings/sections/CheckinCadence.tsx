@@ -3,7 +3,12 @@ import { cn } from '../../../lib/utils';
 import { usePreference, useSetPreference } from '../../../hooks/preferences';
 import { SettingRow } from '../SettingRow';
 
-export const section: SectionMeta = { id: 'checkin-cadence', title: 'Check-in cadence', order: 200 };
+export const section: SectionMeta = {
+  id: 'checkin-cadence',
+  title: 'Check-in cadence',
+  order: 200,
+  group: 'planning',
+};
 
 const OPTIONS = [30, 45, 60, 90, 120];
 

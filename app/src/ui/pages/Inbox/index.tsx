@@ -23,6 +23,7 @@ import { onEvent, run, type AniError } from '../../lib/ani';
 import { toProjectRef } from '../../lib/projectRefs';
 import type { ExtractionEdit } from '../../types';
 import { toExtractionVM, toItemVM, toOriginal } from './mappers';
+import { goToSetting } from '../Settings/goTo';
 
 const fail = (e: unknown) => toast((e as AniError).message ?? 'Something went wrong', 'error');
 
@@ -68,10 +69,7 @@ export default function InboxPage() {
     [],
   );
 
-  const openSettings = () => {
-    navigate('/settings');
-    setTimeout(() => document.getElementById('settings-ai')?.scrollIntoView({ behavior: 'smooth' }), 60);
-  };
+  const openSettings = () => goToSetting(navigate, 'ai');
 
   const onFiles = async (files: File[]) => {
     for (const f of files) {

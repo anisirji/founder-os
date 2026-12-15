@@ -8,7 +8,12 @@ import { runByName } from '../../../hooks/reports';
 import { SettingRow } from '../SettingRow';
 
 /** Projects & areas: area (career/business), focus status (DECISIONS §16) and the career share target (§23). */
-export const section: SectionMeta = { id: 'projects', title: 'Projects & areas', order: 300 };
+export const section: SectionMeta = {
+  id: 'projects',
+  title: 'Projects & areas',
+  order: 300,
+  group: 'planning',
+};
 
 async function updateProject(
   command: 'update_project' | 'set_project_status',

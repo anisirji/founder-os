@@ -13,7 +13,7 @@ import { useCommandMutation } from '../../../lib/query';
 import type { AniError } from '../../../lib/ani';
 import { SettingRow } from '../SettingRow';
 
-export const section: SectionMeta = { id: 'ai', title: 'AI', order: 400 };
+export const section: SectionMeta = { id: 'ai', title: 'AI', order: 400, group: 'ai' };
 
 const PROVIDERS = [
   { value: 'anthropic', label: 'Claude (Anthropic)' },

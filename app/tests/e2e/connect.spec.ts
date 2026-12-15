@@ -35,6 +35,7 @@ test('import preview → apply → already imported; review and MCP settings', a
   l = await launchApp();
   const { page } = l;
   await page.getByTestId('nav-settings').click();
+  await page.getByTestId('settings-tab-data').click();
   await page.getByTestId('settings-import-file').setInputFiles(ANIOS);
   const summary = page.getByTestId('import-preview-summary');
   await expect(summary).toHaveAttribute('data-tasks', '29');
@@ -55,15 +56,19 @@ test('import preview → apply → already imported; review and MCP settings', a
   await page.getByTestId('settings-import-file').setInputFiles(small);
   await page.getByTestId('import-apply').click();
   await expect(page.getByTestId('toast-undo')).toBeVisible();
+  await page.getByTestId('settings-tab-planning').click();
   await expect(page.getByTestId('settings-projects').locator('li')).toHaveCount(6);
+  await page.getByTestId('settings-tab-data').click();
   await page.getByTestId('settings-import-file').setInputFiles(small);
   await expect(page.getByTestId('import-notice')).toHaveAttribute('data-kind', 'already-imported');
   await expect(page.getByTestId('import-apply')).toBeHidden();
   await page.getByTestId('import-cancel').click();
   await page.getByTestId('toast-undo').click();
+  await page.getByTestId('settings-tab-planning').click();
   await expect(page.getByTestId('settings-projects').locator('li')).toHaveCount(5);
 
   // MCP off by default, can be switched on
+  await page.getByTestId('settings-tab-remote').click();
   await expect(page.getByTestId('settings-mcp-toggle')).toHaveAttribute('data-state', 'off');
   await page.getByTestId('settings-mcp-toggle').click();
   await expect(page.getByTestId('settings-mcp-toggle')).toHaveAttribute('data-state', 'on');
@@ -73,6 +78,7 @@ test('import preview → apply → already imported; review and MCP settings', a
   await expect(page.getByTestId('settings-mcp-toggle')).toHaveAttribute('data-state', 'off');
 
   // backups
+  await page.getByTestId('settings-tab-data').click();
   await page.getByTestId('settings-backup-now').click();
   await expect(page.getByTestId('settings-backup-row')).toHaveCount(1);
 

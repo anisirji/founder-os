@@ -680,6 +680,7 @@ test('Settings: MCP and remote access', async () => {
     value: { enabled: false, mode: 'named', hostname: 'os.example.com', port: 7458, cloudflaredPath: null },
   });
   await page.getByTestId('nav-settings').click();
+  await page.getByTestId('settings-tab-remote').click();
   await page.getByTestId('settings-section-mcp').scrollIntoViewIfNeeded();
   await page.evaluate(() =>
     document.querySelector('[data-testid="settings-section-mcp"]')?.scrollIntoView({ block: 'start' }),
@@ -689,6 +690,7 @@ test('Settings: MCP and remote access', async () => {
 
 test('Web version on a phone', async () => {
   await page.getByTestId('nav-settings').click();
+  await page.getByTestId('settings-tab-remote').click();
   const toggle = page.getByTestId('settings-web-toggle');
   await toggle.scrollIntoViewIfNeeded();
   await toggle.getByRole('switch').click();

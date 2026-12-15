@@ -6,7 +6,7 @@ import { onEvent, run } from '../../../lib/ani';
 import { useCommandMutation, useCommandQuery } from '../../../lib/query';
 import { SettingRow } from '../SettingRow';
 
-export const section: SectionMeta = { id: 'backups', title: 'Backups', order: 800 };
+export const section: SectionMeta = { id: 'backups', title: 'Backups', order: 800, group: 'data' };
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });

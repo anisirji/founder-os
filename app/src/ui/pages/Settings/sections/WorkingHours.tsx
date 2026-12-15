@@ -5,7 +5,12 @@ import { Input } from '../../../components/ui/input';
 import { toast } from '../../../components/toast';
 import { usePreference, useSetPreference } from '../../../hooks/preferences';
 
-export const section: SectionMeta = { id: 'working-hours', title: 'Working hours', order: 100 };
+export const section: SectionMeta = {
+  id: 'working-hours',
+  title: 'Working hours',
+  order: 100,
+  group: 'planning',
+};
 
 type Hours = PreferenceMap['work.hours'];
 export const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;

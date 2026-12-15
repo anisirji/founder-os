@@ -8,6 +8,7 @@ export const section: SectionMeta = {
   id: 'mcp-setup',
   title: 'Connect Codex, ChatGPT and Claude',
   order: 620,
+  group: 'remote',
 };
 
 const CATEGORIES = [

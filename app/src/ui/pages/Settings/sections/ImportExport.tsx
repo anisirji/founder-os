@@ -7,7 +7,12 @@ import { toast } from '../../../components/toast';
 import { run } from '../../../lib/ani';
 import { SettingRow } from '../SettingRow';
 
-export const section: SectionMeta = { id: 'import-export', title: 'Import / Export', order: 700 };
+export const section: SectionMeta = {
+  id: 'import-export',
+  title: 'Import / Export',
+  order: 700,
+  group: 'data',
+};
 
 type Preview = CommandOutput<'preview_import'>;
 

@@ -41,6 +41,7 @@ test('renderer is sandboxed and only sees window.ani', async () => {
 test('settings lists seeded projects; commands over IPC invalidate queries; ⌘Z undoes', async () => {
   const { page } = l;
   await page.getByTestId('nav-settings').click();
+  await page.getByTestId('settings-tab-planning').click();
   const items = page.getByTestId('settings-projects').locator('li');
   await expect(items).toHaveCount(5);
 

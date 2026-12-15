@@ -1,7 +1,8 @@
 import { mkdirSync } from 'node:fs';
-import { Notification, app } from 'electron';
+import { Notification } from 'electron';
 import type { Platform } from '@core/platform';
 import { dataPaths } from '../paths';
+import { applyAutostart } from './autostart';
 import { closeQuickCheckin, openQuickCheckin, showMainWindow } from '../windows';
 import { createSecretsStore } from './secrets';
 import type { TrayController } from './tray';
@@ -31,9 +32,8 @@ export function createElectronPlatform(userData: string, tray: () => TrayControl
     closeQuickCheckin,
     showMainWindow,
     setLaunchAtLogin(enabled) {
-      // Registering the dev Electron binary as a login item would be wrong; packaged only.
-      if (!app.isPackaged) return;
-      app.setLoginItemSettings({ openAtLogin: enabled });
+      // packaged only (registering the dev Electron binary would be wrong); see ./autostart.ts
+      applyAutostart(enabled);
     },
     secrets: createSecretsStore(paths.secrets),
     paths: { userData: paths.userData, attachments: paths.attachments, backups: paths.backups },

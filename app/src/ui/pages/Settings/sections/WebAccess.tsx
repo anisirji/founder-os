@@ -13,7 +13,7 @@ import { CSRF_HEADER, isWeb } from '../../../lib/webBridge';
 import { Markdown } from '../../../chat/Markdown';
 import { SettingRow } from '../SettingRow';
 
-export const section: SectionMeta = { id: 'web-access', title: 'Web access', order: 630 };
+export const section: SectionMeta = { id: 'web-access', title: 'Web access', order: 630, group: 'remote' };
 
 const DEFAULT_WEB = {
   enabled: false,
