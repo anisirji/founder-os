@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { KeyRound } from 'lucide-react';
 import type { SectionMeta } from '../../../lib/collect';
-import { cn } from '@ui/lib/utils';
 import { Button } from '@ui/components/ui/button';
 import { Input } from '@ui/components/ui/input';
 import { Switch } from '@ui/components/ui/switch';
@@ -11,7 +10,7 @@ import { usePreference, useSetPreference } from '../../../hooks/preferences';
 import { useSecretStatus, useSetSecret } from '../../../hooks/secrets';
 import { useCommandMutation } from '../../../lib/query';
 import type { AniError } from '../../../lib/ani';
-import { SettingRow } from '../SettingRow';
+import { Segmented, SettingRow } from '../SettingRow';
 
 export const section: SectionMeta = { id: 'ai', title: 'AI', order: 400, group: 'ai' };
 
@@ -91,45 +90,46 @@ export default function AiSection() {
       <SettingRow
         label="Provider"
         hint="Used for everything: chat, inbox, screenshots, planning and reviews."
+        control="full"
       >
-        <div
-          className="flex rounded-md border p-0.5"
-          role="radiogroup"
-          aria-label="AI provider"
-          data-testid="settings-ai-provider"
-          data-value={provider}
-        >
-          {PROVIDERS.map((o) => (
-            <button
-              key={o.value}
-              role="radio"
-              aria-checked={provider === o.value}
-              data-value={o.value}
-              onClick={() => setPref.mutate({ key: 'ai.provider', value: o.value }, { onError: fail })}
-              className={cn(
-                'rounded px-3 py-1 text-xs text-muted-foreground',
-                provider === o.value && 'bg-secondary text-foreground',
-              )}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="AI provider"
+          testId="settings-ai-provider"
+          dataValue={provider}
+          value={provider}
+          options={PROVIDERS}
+          onChange={(v) => setPref.mutate({ key: 'ai.provider', value: v }, { onError: fail })}
+        />
       </SettingRow>
 
       <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3">
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
           <KeyRound className="size-4 text-muted-foreground" aria-hidden /> API keys
-          <span className="text-xs text-muted-foreground">
+          <span className="w-full text-xs text-muted-foreground @lg:w-auto">
             Stored encrypted in the macOS Keychain; never shown again.
           </span>
         </div>
         {PROVIDERS.map((o) => (
-          <div key={o.value} className="flex items-center gap-2">
-            <label className="w-40 shrink-0 text-xs text-muted-foreground" htmlFor={`ai-key-${o.value}`}>
-              {o.label}
-            </label>
+          // narrow panels: label (and "Needs re-entry") on one line, the key field and Remove under it
+          <div key={o.value} className="flex flex-wrap items-center gap-x-2 gap-y-1.5 @lg:flex-nowrap">
+            <div className="flex w-full items-center justify-between gap-2 @lg:contents">
+              <label
+                className="text-xs text-muted-foreground @lg:w-40 @lg:shrink-0"
+                htmlFor={`ai-key-${o.value}`}
+              >
+                {o.label}
+              </label>
+              {reentry(o.value) ? (
+                <span
+                  className="shrink-0 text-xs text-warning @lg:order-1"
+                  data-testid={`settings-ai-key-reentry-${o.value}`}
+                >
+                  Needs re-entry
+                </span>
+              ) : null}
+            </div>
             <Input
+              className="h-10 min-w-0 flex-1 @lg:h-9"
               id={`ai-key-${o.value}`}
               type="password"
               autoComplete="off"
@@ -149,18 +149,11 @@ export default function AiSection() {
               onChange={(e) => setKeys((k) => ({ ...k, [o.value]: e.target.value }))}
               onKeyDown={(e) => e.key === 'Enter' && void saveKeys()}
             />
-            {reentry(o.value) ? (
-              <span
-                className="shrink-0 text-xs text-warning"
-                data-testid={`settings-ai-key-reentry-${o.value}`}
-              >
-                Needs re-entry
-              </span>
-            ) : null}
             {has(o.value) || reentry(o.value) ? (
               <Button
                 size="sm"
                 variant="ghost"
+                className="h-10 @lg:order-2 @lg:h-8"
                 data-testid={`settings-ai-key-clear-${o.value}`}
                 onClick={() => deleteSecret.mutate({ name: SECRET[o.value] }, { onError: fail })}
               >
@@ -169,17 +162,18 @@ export default function AiSection() {
             ) : null}
           </div>
         ))}
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col gap-3 @lg:flex-row @lg:items-center @lg:justify-between @lg:gap-2">
           {!has('openai') ? (
             <p className="text-xs text-warning" data-testid="settings-ai-transcribe-notice">
               Transcription needs an OpenAI key, even when the provider is Claude. Voice notes wait as “Needs
               key” until one is added.
             </p>
           ) : (
-            <span />
+            <span className="hidden @lg:block" />
           )}
           <Button
             size="sm"
+            className="h-10 @lg:h-8"
             data-testid="settings-ai-key-save"
             disabled={!keys.anthropic.trim() && !keys.openai.trim()}
             onClick={() => void saveKeys()}
@@ -192,9 +186,10 @@ export default function AiSection() {
       <SettingRow
         label="Model"
         hint={`Model id for ${provider === 'anthropic' ? 'Claude' : 'OpenAI'} (all tasks).`}
+        control="full"
       >
         <Input
-          className="w-56"
+          className="h-10 w-full @lg:h-9 @lg:w-56"
           data-testid="settings-ai-model-main"
           value={main}
           onChange={(e) => setMain(e.target.value)}
@@ -202,9 +197,9 @@ export default function AiSection() {
           aria-label="Main model id"
         />
       </SettingRow>
-      <SettingRow label="Transcription model" hint="Always OpenAI.">
+      <SettingRow label="Transcription model" hint="Always OpenAI." control="full">
         <Input
-          className="w-56"
+          className="h-10 w-full @lg:h-9 @lg:w-56"
           data-testid="settings-ai-model-transcribe"
           value={transcribe}
           onChange={(e) => setTranscribe(e.target.value)}
@@ -222,9 +217,10 @@ export default function AiSection() {
       <SettingRow
         label="Daily automatic requests"
         hint="After this many, automatic processing pauses until midnight. Manual requests still work."
+        control="full"
       >
         <Input
-          className="w-24 text-right"
+          className="h-10 w-full @lg:h-9 @lg:w-24 @lg:text-right"
           inputMode="numeric"
           data-testid="settings-ai-cap"
           data-value={cap ?? ''}
@@ -235,7 +231,7 @@ export default function AiSection() {
         />
       </SettingRow>
       <SettingRow label="Usage" hint="Estimated from the provider's list prices.">
-        <div className="flex flex-col items-end gap-0.5 text-xs tabular-nums">
+        <div className="flex flex-col gap-0.5 text-xs tabular-nums @lg:items-end">
           <span
             data-testid="settings-ai-usage-today"
             data-value={u?.today.calls ?? 0}

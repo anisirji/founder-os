@@ -92,7 +92,7 @@ export default function ImportExportSection() {
           type="file"
           accept=".json,.zip,application/json,application/zip"
           data-testid="settings-import-file"
-          className="max-w-56 text-xs"
+          className="max-w-full text-xs text-muted-foreground file:mr-2 file:h-10 file:rounded-md file:border file:border-border file:bg-secondary file:px-3 file:text-xs file:text-foreground @lg:max-w-56 @lg:file:h-8"
           onChange={(e) => void onPick(e.target.files?.[0])}
         />
       </SettingRow>
@@ -143,11 +143,23 @@ export default function ImportExportSection() {
           )}
           <div className="flex gap-2">
             {preview.status === 'ready' ? (
-              <Button size="sm" data-testid="import-apply" disabled={busy} onClick={() => void apply()}>
+              <Button
+                size="sm"
+                className="h-10 @lg:h-8"
+                data-testid="import-apply"
+                disabled={busy}
+                onClick={() => void apply()}
+              >
                 {busy ? 'Importing…' : 'Apply'}
               </Button>
             ) : null}
-            <Button size="sm" variant="ghost" data-testid="import-cancel" onClick={() => setPreview(null)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-10 @lg:h-8"
+              data-testid="import-cancel"
+              onClick={() => setPreview(null)}
+            >
               {preview.status === 'ready' ? 'Cancel' : 'Close'}
             </Button>
           </div>
@@ -158,7 +170,7 @@ export default function ImportExportSection() {
         <div
           data-testid="toast"
           data-kind="undo"
-          className="flex items-center justify-between rounded-lg border bg-card px-4 py-2 text-sm"
+          className="flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-2 text-sm"
         >
           <span>{undo.summary.replace(/^Will /, 'Did ')}</span>
           <Button size="sm" variant="ghost" data-testid="toast-undo" onClick={() => void doUndo()}>
@@ -170,18 +182,20 @@ export default function ImportExportSection() {
       <SettingRow
         label="Export"
         hint="Saves a Founder OS export (.anios.json). Leave the dates empty for everything. ZIP includes attachments."
+        control="full"
       >
-        <div className="flex items-center gap-2">
+        {/* narrow panels: From | To, then format | Export */}
+        <div className="grid grid-cols-2 gap-2 @lg:flex @lg:items-center">
           <Input
             type="date"
-            className="w-36"
+            className="h-10 @lg:h-9 @lg:w-36"
             aria-label="From"
             value={range.from}
             onChange={(e) => setRange({ ...range, from: e.target.value })}
           />
           <Input
             type="date"
-            className="w-36"
+            className="h-10 @lg:h-9 @lg:w-36"
             aria-label="To"
             value={range.to}
             onChange={(e) => setRange({ ...range, to: e.target.value })}
@@ -190,18 +204,24 @@ export default function ImportExportSection() {
             aria-label="Format"
             value={format}
             onChange={(e) => setFormat(e.target.value as 'json' | 'zip')}
-            className="h-9 rounded-md border bg-surface px-2 text-xs"
+            className="h-10 min-w-0 rounded-md border bg-surface px-2 text-xs @lg:h-9"
           >
             <option value="json">Founder OS export (.anios.json)</option>
             <option value="zip">ZIP</option>
           </select>
-          <Button size="sm" variant="secondary" data-testid="settings-export" onClick={() => void doExport()}>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="h-10 @lg:h-8"
+            data-testid="settings-export"
+            onClick={() => void doExport()}
+          >
             Export
           </Button>
         </div>
       </SettingRow>
       {exported ? (
-        <p className="px-1 text-xs text-muted-foreground">
+        <p className="px-1 text-xs break-all text-muted-foreground">
           Saved to <code>{exported}</code>{' '}
           <button
             type="button"
@@ -220,6 +240,7 @@ export default function ImportExportSection() {
         <Button
           size="sm"
           variant="secondary"
+          className="h-10 @lg:h-8"
           data-testid="settings-copy-schema"
           onClick={() =>
             void run('get_anios_schema', { copy: true })

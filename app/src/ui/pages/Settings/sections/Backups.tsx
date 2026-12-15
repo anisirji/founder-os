@@ -51,6 +51,7 @@ export default function BackupsSection() {
         <Button
           size="sm"
           variant="secondary"
+          className="h-10 @lg:h-8"
           data-testid="settings-backup-now"
           disabled={now.isPending}
           onClick={() =>
@@ -75,16 +76,20 @@ export default function BackupsSection() {
               data-id={b.id}
               className="flex items-center gap-3 px-4 py-2"
             >
-              <span className="flex-1">
-                {fmt(b.created_at)}{' '}
-                <span className="text-xs text-muted-foreground">· {KIND[b.kind] ?? b.kind}</span>
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {b.counts.tasks ?? 0} tasks · {Math.round(b.db_size / 1024)} KB
+              {/* narrow panels: date over counts, Restore on the right */}
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5 @lg:flex-row @lg:items-center @lg:gap-3">
+                <span className="@lg:flex-1">
+                  {fmt(b.created_at)}{' '}
+                  <span className="text-xs text-muted-foreground">· {KIND[b.kind] ?? b.kind}</span>
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {b.counts.tasks ?? 0} tasks · {Math.round(b.db_size / 1024)} KB
+                </span>
               </span>
               <Button
                 size="xs"
                 variant="ghost"
+                className="h-10 @lg:h-6"
                 data-testid="settings-backup-restore"
                 onClick={() => setConfirm({ id: b.id, created: b.created_at, tasks: b.counts.tasks })}
               >
@@ -108,6 +113,7 @@ export default function BackupsSection() {
             <Button
               size="sm"
               variant="destructive"
+              className="h-10 @lg:h-8"
               data-testid="confirm-dialog-ok"
               disabled={busy}
               onClick={() => void restore()}
@@ -117,6 +123,7 @@ export default function BackupsSection() {
             <Button
               size="sm"
               variant="ghost"
+              className="h-10 @lg:h-8"
               data-testid="confirm-dialog-cancel"
               onClick={() => setConfirm(null)}
             >

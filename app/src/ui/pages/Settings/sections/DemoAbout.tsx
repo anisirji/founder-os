@@ -30,24 +30,31 @@ export default function DemoAboutSection() {
         connect your own key in the desktop app to ask anything.
       </p>
       <SettingRow label="Data" hint="Stored in this browser’s local storage. A new day starts a fresh demo.">
-        <Button variant="outline" size="sm" onClick={() => resetDemo()} data-testid="settings-demo-reset">
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-10 @lg:h-8"
+          onClick={() => resetDemo()}
+          data-testid="settings-demo-reset"
+        >
           Reset demo
         </Button>
       </SettingRow>
       <SettingRow
         label="Not in the demo"
         hint="API keys, Google Calendar, MCP and remote access, backups, import / export, hotkeys and voice capture need the desktop app."
+        control="inline"
       >
         <span className="text-xs text-muted-foreground">Desktop only</span>
       </SettingRow>
-      <ul className="flex flex-col gap-1.5 text-sm">
+      <ul className="flex flex-col text-sm @lg:gap-1.5">
         {LINKS.map((l) => (
           <li key={l.href}>
             <a
               href={l.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-primary hover:underline"
+              className="inline-flex min-h-10 items-center gap-1 text-primary hover:underline @lg:min-h-0"
             >
               {l.label} <ExternalLink className="size-3" aria-hidden />
             </a>

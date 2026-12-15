@@ -70,9 +70,9 @@ export default function HotkeysSection() {
     ['Start / pause timer (Today)', 'Space'],
   ];
   return (
-    <div className="grid grid-cols-1 gap-2 md:grid-cols-2" data-testid="settings-section-hotkeys">
+    <div className="grid grid-cols-1 gap-2 @xl:grid-cols-2" data-testid="settings-section-hotkeys">
       {rows.map(([label, key, hint]) => (
-        <SettingRow key={label} label={label} hint={hint}>
+        <SettingRow key={label} label={label} hint={hint} control="inline">
           <Kbd
             keys={
               key === 'Space' || key === 'Off'

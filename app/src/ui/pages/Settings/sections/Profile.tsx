@@ -20,9 +20,13 @@ export default function ProfileSection() {
     set.mutate({ key: 'profile.name', value }, { onError: (e) => toast(e.message, 'error') });
   };
   return (
-    <SettingRow label="Your name" hint="Used in the Home greeting and by the AI. Leave empty for none.">
+    <SettingRow
+      label="Your name"
+      hint="Used in the Home greeting and by the AI. Leave empty for none."
+      control="full"
+    >
       <Input
-        className="w-48"
+        className="h-10 w-full @lg:h-9 @lg:w-48"
         data-testid="settings-profile-name"
         value={draft ?? name ?? ''}
         maxLength={60}

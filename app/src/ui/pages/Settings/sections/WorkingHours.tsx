@@ -4,6 +4,7 @@ import type { SectionMeta } from '../../../lib/collect';
 import { Input } from '../../../components/ui/input';
 import { toast } from '../../../components/toast';
 import { usePreference, useSetPreference } from '../../../hooks/preferences';
+import { SettingRow } from '../SettingRow';
 
 export const section: SectionMeta = {
   id: 'working-hours',
@@ -39,8 +40,10 @@ export default function WorkingHoursSection() {
         {DAYS.map((d) => {
           const day = hours[d];
           return (
-            <div key={d} className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-              <label className="flex w-20 items-center gap-2">
+            // narrow panels: the day and both times on one line while they fit; touch screens open their own
+            // time picker on tap, so the picker icon is hidden there to leave room for the time
+            <div key={d} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm @lg:gap-x-3">
+              <label className="flex h-10 w-14 shrink-0 items-center gap-2 @lg:h-auto @lg:w-20">
                 <input
                   type="checkbox"
                   data-testid={`settings-hours-day-${d}`}
@@ -52,10 +55,10 @@ export default function WorkingHoursSection() {
                 {LABEL[d]}
               </label>
               {day ? (
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-1 basis-44 items-center gap-2 @lg:flex-none @lg:basis-auto">
                   <Input
                     type="time"
-                    className="w-[7.5rem] sm:w-32"
+                    className="h-10 min-w-0 flex-1 px-2 pointer-coarse:[&::-webkit-calendar-picker-indicator]:hidden @lg:h-9 @lg:w-32 @lg:flex-none @lg:px-3"
                     data-testid={`settings-hours-start-${d}`}
                     value={day.start}
                     onChange={(e) =>
@@ -65,7 +68,7 @@ export default function WorkingHoursSection() {
                   <span className="text-muted-foreground">to</span>
                   <Input
                     type="time"
-                    className="w-[7.5rem] sm:w-32"
+                    className="h-10 min-w-0 flex-1 px-2 pointer-coarse:[&::-webkit-calendar-picker-indicator]:hidden @lg:h-9 @lg:w-32 @lg:flex-none @lg:px-3"
                     data-testid={`settings-hours-end-${d}`}
                     value={day.end}
                     onChange={(e) =>
@@ -80,15 +83,14 @@ export default function WorkingHoursSection() {
           );
         })}
       </div>
-      <label className="flex items-center justify-between gap-4 rounded-lg border bg-card px-4 py-3 text-sm">
-        <span>
-          Time zone
-          <span className="block text-xs text-muted-foreground">
-            IANA name, e.g. Asia/Kolkata. Used for days and check-ins.
-          </span>
-        </span>
+      <SettingRow
+        label="Time zone"
+        hint="IANA name, e.g. Asia/Kolkata. Used for days and check-ins."
+        control="full"
+      >
         <Input
-          className="w-56"
+          className="h-10 w-full @lg:h-9 @lg:w-56"
+          aria-label="Time zone"
           data-testid="settings-timezone"
           value={tzDraft ?? tz ?? ''}
           onChange={(e) => setTzDraft(e.target.value)}
@@ -104,7 +106,7 @@ export default function WorkingHoursSection() {
             set.mutate({ key: 'work.timezone', value: tzDraft }, { onSettled: () => setTzDraft(null) });
           }}
         />
-      </label>
+      </SettingRow>
     </div>
   );
 }

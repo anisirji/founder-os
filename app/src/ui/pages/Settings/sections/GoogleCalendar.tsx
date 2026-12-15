@@ -51,9 +51,10 @@ export default function GoogleCalendarSection() {
       <SettingRow
         label="Client ID"
         hint="From your Google Cloud OAuth client of type Desktop (docs/GOOGLE_SETUP.md)."
+        control="full"
       >
         <Input
-          className="w-80"
+          className="h-10 w-full @lg:h-9 @lg:w-80"
           data-testid="settings-google-client-id"
           placeholder="….apps.googleusercontent.com"
           value={idDraft ?? clientId}
@@ -76,11 +77,12 @@ export default function GoogleCalendarSection() {
               ? 'Stored in the macOS Keychain.'
               : 'Kept in the macOS Keychain, never shown again.'
         }
+        control="full"
       >
         <div className="flex gap-2">
           <Input
             type="password"
-            className="w-56"
+            className="h-10 min-w-0 flex-1 @lg:h-9 @lg:w-56 @lg:flex-none"
             data-testid="settings-google-client-secret"
             data-has-secret={hasSecret ? 'true' : 'false'}
             data-needs-reentry={secretReentry ? 'true' : 'false'}
@@ -91,6 +93,7 @@ export default function GoogleCalendarSection() {
           <Button
             size="sm"
             variant="secondary"
+            className="h-10 @lg:h-8"
             disabled={!secretDraft.trim()}
             onClick={() =>
               setSecret.mutate(
@@ -116,6 +119,7 @@ export default function GoogleCalendarSection() {
             <Button
               size="sm"
               variant="secondary"
+              className="h-10 @lg:h-8"
               onClick={() => action.mutate({ action: 'sync_now' }, { onError: fail })}
             >
               Sync now
@@ -123,6 +127,7 @@ export default function GoogleCalendarSection() {
             <Button
               size="sm"
               variant="ghost"
+              className="h-10 @lg:h-8"
               data-testid="settings-google-disconnect"
               onClick={() =>
                 action.mutate({ action: 'disconnect' }, { onSuccess: () => setCals(null), onError: fail })
@@ -134,6 +139,7 @@ export default function GoogleCalendarSection() {
         ) : (
           <Button
             size="sm"
+            className="h-10 @lg:h-8"
             data-testid="settings-google-connect"
             disabled={!clientId || !hasSecret || action.isPending}
             onClick={() =>
@@ -160,16 +166,16 @@ export default function GoogleCalendarSection() {
       </SettingRow>
       {connected ? (
         <div className="rounded-lg border bg-card px-4 py-3 text-sm">
-          <div className="mb-2 flex items-center justify-between">
+          <div className="mb-2 flex items-center justify-between gap-3">
             <span>Calendars to import (as protected meetings)</span>
-            <Button size="xs" variant="ghost" onClick={loadCalendars}>
+            <Button size="xs" variant="ghost" className="h-10 @lg:h-6" onClick={loadCalendars}>
               {cals ? 'Refresh' : 'Show calendars'}
             </Button>
           </div>
           {cals
             ?.filter((c) => !c.isAppCalendar)
             .map((c) => (
-              <label key={c.id} className="flex items-center gap-2 py-1">
+              <label key={c.id} className="flex min-h-10 items-center gap-2 py-1 break-words @lg:min-h-0">
                 <input
                   type="checkbox"
                   checked={c.selected}

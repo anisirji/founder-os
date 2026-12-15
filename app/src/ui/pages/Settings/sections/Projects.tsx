@@ -41,43 +41,46 @@ export default function ProjectsSection() {
     ).length ?? 0;
   return (
     <div className="flex flex-col gap-2" data-testid="settings-section-projects">
-      <ul className="grid grid-cols-1 gap-2 md:grid-cols-2" data-testid="settings-projects">
+      <ul className="grid grid-cols-1 gap-2 @xl:grid-cols-2" data-testid="settings-projects">
         {data?.map((p) => {
           const status = (p as { status?: (typeof STATUSES)[number] }).status ?? 'active';
           return (
+            // narrow panels: name on top, the two selects share the line under it
             <li
               key={p.id}
-              className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-sm"
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-card px-4 py-3 text-sm"
               data-id={p.id}
             >
-              <span className="size-3 rounded-full" style={{ backgroundColor: p.color }} />
-              <span className="flex-1">{p.name}</span>
-              <select
-                aria-label={`${p.name} area`}
-                value={p.area}
-                onChange={(e) => void updateProject('update_project', { id: p.id, area: e.target.value })}
-                className="rounded border bg-surface px-1.5 py-0.5 text-xs capitalize"
-              >
-                <option value="career">career</option>
-                <option value="business">business</option>
-              </select>
-              <select
-                aria-label={`${p.name} status`}
-                value={status}
-                onChange={(e) =>
-                  void updateProject('set_project_status', { id: p.id, status: e.target.value })
-                }
-                className={cn(
-                  'rounded border bg-surface px-1.5 py-0.5 text-xs',
-                  status !== 'active' && 'text-muted-foreground',
-                )}
-              >
-                {STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
+              <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
+              <span className="min-w-0 flex-1 break-words">{p.name}</span>
+              <span className="flex w-full gap-2 @lg:w-auto">
+                <select
+                  aria-label={`${p.name} area`}
+                  value={p.area}
+                  onChange={(e) => void updateProject('update_project', { id: p.id, area: e.target.value })}
+                  className="h-10 flex-1 rounded border bg-surface px-1.5 text-xs capitalize @lg:h-auto @lg:flex-none @lg:py-0.5"
+                >
+                  <option value="career">career</option>
+                  <option value="business">business</option>
+                </select>
+                <select
+                  aria-label={`${p.name} status`}
+                  value={status}
+                  onChange={(e) =>
+                    void updateProject('set_project_status', { id: p.id, status: e.target.value })
+                  }
+                  className={cn(
+                    'h-10 flex-1 rounded border bg-surface px-1.5 text-xs @lg:h-auto @lg:flex-none @lg:py-0.5',
+                    status !== 'active' && 'text-muted-foreground',
+                  )}
+                >
+                  {STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </span>
             </li>
           );
         })}
@@ -91,6 +94,7 @@ export default function ProjectsSection() {
       <SettingRow
         label="Career target"
         hint="Share of recorded work that should be career (the rest is business)."
+        control="full"
       >
         <span className="flex items-center gap-1 text-sm">
           <Input
@@ -98,7 +102,7 @@ export default function ProjectsSection() {
             min={0}
             max={100}
             step={5}
-            className="w-20"
+            className="h-10 flex-1 @lg:h-9 @lg:w-20 @lg:flex-none"
             data-testid="settings-career-target"
             value={Math.round(target * 100)}
             onChange={(e) => {
