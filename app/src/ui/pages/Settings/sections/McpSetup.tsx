@@ -3,6 +3,7 @@ import type { SectionMeta } from '../../../lib/collect';
 import { Button } from '../../../components/ui/button';
 import { toast } from '../../../components/toast';
 import { useCommandMutation, useCommandQuery } from '../../../lib/query';
+import { TAP } from '../mcp/tap';
 
 export const section: SectionMeta = {
   id: 'mcp-setup',
@@ -31,7 +32,7 @@ export default function McpSetupSection() {
   const steps = (guide.data?.steps ?? []).filter((s) => s.category === tab);
   return (
     <div className="flex flex-col gap-2" data-testid="settings-section-mcp-setup">
-      <div className="flex gap-1" role="tablist">
+      <div className="flex flex-wrap gap-1" role="tablist">
         {CATEGORIES.map((c) => (
           <Button
             key={c.id}
@@ -39,6 +40,7 @@ export default function McpSetupSection() {
             role="tab"
             aria-selected={tab === c.id}
             variant={tab === c.id ? 'secondary' : 'ghost'}
+            className={TAP.sm}
             data-testid={`mcp-setup-tab-${c.id}`}
             onClick={() => setTab(c.id)}
           >
@@ -56,7 +58,7 @@ export default function McpSetupSection() {
           <div className="flex items-center justify-between gap-3">
             <button
               type="button"
-              className="text-left text-sm"
+              className="min-h-10 min-w-0 flex-1 text-left text-sm break-words sm:min-h-0"
               onClick={() => setOpen(open === s.key ? null : s.key)}
               aria-expanded={open === s.key || !s.copy}
             >
@@ -66,6 +68,7 @@ export default function McpSetupSection() {
               <Button
                 size="sm"
                 variant="secondary"
+                className={TAP.sm}
                 data-testid={`mcp-setup-copy-${s.key}`}
                 onClick={() =>
                   copy.mutate(
@@ -82,7 +85,7 @@ export default function McpSetupSection() {
             ) : null}
           </div>
           {!s.copy || open === s.key ? (
-            <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded bg-surface-2 px-3 py-2 text-xs">
+            <pre className="max-h-80 overflow-auto rounded bg-surface-2 px-3 py-2 text-xs whitespace-pre-wrap break-words">
               {s.body}
             </pre>
           ) : null}

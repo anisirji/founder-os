@@ -9,6 +9,7 @@ import { usePreference, useSetPreference } from '../../../hooks/preferences';
 import { useSecretStatus, useSetSecret } from '../../../hooks/secrets';
 import { useCommandMutation, useCommandQuery } from '../../../lib/query';
 import { SettingRow } from '../SettingRow';
+import { TAP } from '../mcp/tap';
 import { useMcpRemoteEvents } from '../mcp/useMcpRemoteEvents';
 
 export const section: SectionMeta = {
@@ -96,6 +97,7 @@ export default function McpRemoteSection() {
           className="inline-flex"
         >
           <Switch
+            className={TAP.switch}
             checked={pref.enabled}
             aria-label="Remote access"
             onCheckedChange={(v) => save({ enabled: v })}
@@ -114,9 +116,9 @@ export default function McpRemoteSection() {
           </Badge>
         </div>
         {r?.mcp_url ? (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <code
-              className="min-w-0 flex-1 truncate rounded bg-surface-2 px-2 py-1 text-xs"
+              className="min-w-0 rounded bg-surface-2 px-2 py-1 text-xs break-all sm:flex-1 sm:truncate"
               data-testid="mcp-remote-url"
             >
               {r.mcp_url}
@@ -124,6 +126,7 @@ export default function McpRemoteSection() {
             <Button
               size="sm"
               variant="secondary"
+              className={TAP.sm}
               data-testid="mcp-remote-copy-url"
               onClick={() =>
                 copyItem.mutate(
@@ -140,12 +143,12 @@ export default function McpRemoteSection() {
           </div>
         ) : null}
         {!r?.mcp_url && pref.mode === 'named' && pref.hostname ? (
-          <span className="text-xs text-muted-foreground" data-testid="mcp-remote-stable-url">
+          <span className="text-xs break-all text-muted-foreground" data-testid="mcp-remote-stable-url">
             Connection URL (when online): <code>https://{pref.hostname}/mcp</code>
           </span>
         ) : null}
         {r?.error ? (
-          <p className="text-xs text-danger" data-testid="mcp-remote-error">
+          <p className="text-xs break-words text-danger" data-testid="mcp-remote-error">
             {r.error}
           </p>
         ) : null}
@@ -156,13 +159,14 @@ export default function McpRemoteSection() {
           </p>
         ) : null}
         {r && !r.cloudflared.found ? (
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             <span className="text-xs text-muted-foreground">
               cloudflared (Cloudflare's open-source tunnel client) is needed. It is downloaded from GitHub and
               checked against a pinned checksum.
             </span>
             <Button
               size="sm"
+              className={TAP.sm}
               data-testid="mcp-remote-install"
               disabled={install.isPending}
               onClick={() =>
@@ -179,7 +183,7 @@ export default function McpRemoteSection() {
             </Button>
           </div>
         ) : r?.cloudflared.path ? (
-          <span className="text-xs text-muted-foreground">cloudflared: {r.cloudflared.path}</span>
+          <span className="text-xs break-all text-muted-foreground">cloudflared: {r.cloudflared.path}</span>
         ) : null}
       </div>
 
@@ -195,7 +199,7 @@ export default function McpRemoteSection() {
             const mode = e.target.value as 'quick' | 'named';
             save({ mode });
           }}
-          className="rounded-md border bg-surface px-2 py-1 text-xs"
+          className={`rounded-md border bg-surface px-2 text-xs ${TAP.select}`}
         >
           <option value="quick">Quick tunnel</option>
           <option value="named">Named tunnel</option>
@@ -208,7 +212,7 @@ export default function McpRemoteSection() {
             hint={`Route it in Cloudflare to http://127.0.0.1:${pref.port}`}
           >
             <Input
-              className="w-56"
+              className={`w-56 ${TAP.input}`}
               placeholder={EXAMPLE_HOSTNAME}
               data-testid="settings-mcp-remote-hostname"
               value={host ?? pref.hostname ?? ''}
@@ -234,7 +238,7 @@ export default function McpRemoteSection() {
             <div className="flex gap-2">
               <Input
                 type="password"
-                className="w-48"
+                className={`w-48 ${TAP.input}`}
                 data-needs-reentry={tunnelReentry ? 'true' : 'false'}
                 placeholder={tunnelReentry ? 'Needs re-entry' : r?.has_tunnel_token ? '••••••••' : 'eyJ…'}
                 value={token}
@@ -243,6 +247,7 @@ export default function McpRemoteSection() {
               <Button
                 size="sm"
                 variant="secondary"
+                className={TAP.sm}
                 disabled={!token.trim()}
                 onClick={() =>
                   setSecret.mutate(
@@ -290,9 +295,9 @@ export default function McpRemoteSection() {
           data-testid="mcp-remote-audit"
         >
           <span className="text-sm">Recent remote activity</span>
-          <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+          <ul className="flex flex-col gap-1 text-xs text-muted-foreground sm:gap-0.5">
             {(audit.data ?? []).map((a) => (
-              <li key={a.id} className={a.ok ? '' : 'text-danger'}>
+              <li key={a.id} className={a.ok ? 'break-words' : 'break-words text-danger'}>
                 {new Date(a.at).toLocaleTimeString()} · {a.clientName ?? 'unknown client'} · {a.event}
                 {a.tool ? ` ${a.tool}` : ''}
                 {a.detail ? ` · ${a.detail}` : ''}
@@ -334,13 +339,13 @@ function ConsentCard({
     );
   return (
     <div className="flex flex-col gap-2 rounded-md border px-3 py-2" data-testid="mcp-oauth-request">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <span className="min-w-0 text-sm break-words">
           <strong>{req.clientName}</strong>{' '}
           <span className="text-xs text-muted-foreground">via {req.redirectHost}</span>
         </span>
         <code
-          className="rounded bg-surface-2 px-2 py-0.5 text-sm tracking-widest"
+          className="rounded bg-surface-2 px-2 py-0.5 text-sm tracking-widest whitespace-nowrap"
           data-testid="mcp-oauth-request-code"
         >
           {req.displayCode}
@@ -349,11 +354,12 @@ function ConsentCard({
       <p className="text-xs text-muted-foreground">
         Approve only if you just connected this app and its page shows the same code.
       </p>
-      <div className="flex flex-wrap gap-3 text-xs">
+      <div className="flex flex-wrap gap-x-4 gap-y-0 text-xs sm:gap-3">
         {req.scopes.map((s) => (
-          <label key={s} className="flex items-center gap-1">
+          <label key={s} className={TAP.check}>
             <input
               type="checkbox"
+              className="size-4 sm:size-auto"
               checked={scopes.includes(s)}
               onChange={(e) => setScopes(e.target.checked ? [...scopes, s] : scopes.filter((x) => x !== s))}
             />
@@ -364,6 +370,7 @@ function ConsentCard({
       <div className="flex gap-2">
         <Button
           size="sm"
+          className={`flex-1 sm:flex-none ${TAP.sm}`}
           data-testid="mcp-oauth-approve"
           disabled={!scopes.length || decide.isPending}
           onClick={() => act('approve')}
@@ -373,6 +380,7 @@ function ConsentCard({
         <Button
           size="sm"
           variant="ghost"
+          className={`flex-1 sm:flex-none ${TAP.sm}`}
           data-testid="mcp-oauth-deny"
           disabled={decide.isPending}
           onClick={() => act('deny')}
@@ -400,9 +408,12 @@ function ClientRow({
 }) {
   const revoke = useCommandMutation('revoke_mcp_oauth_client');
   return (
-    <div className="flex items-center justify-between gap-3" data-testid="mcp-oauth-client">
+    <div
+      className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+      data-testid="mcp-oauth-client"
+    >
       <div className="flex min-w-0 flex-col">
-        <span className="text-sm">
+        <span className="text-sm break-words">
           {client.name}{' '}
           <span className="text-xs text-muted-foreground">· {client.redirectHosts.join(', ')}</span>
         </span>
@@ -414,6 +425,7 @@ function ClientRow({
       <Button
         size="sm"
         variant="ghost"
+        className={`-ml-2.5 self-start sm:ml-0 sm:self-auto ${TAP.sm}`}
         data-testid="mcp-oauth-revoke"
         onClick={() =>
           revoke.mutate(

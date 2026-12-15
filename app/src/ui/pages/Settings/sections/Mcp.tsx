@@ -9,6 +9,7 @@ import { usePreference, useSetPreference } from '../../../hooks/preferences';
 import { useCommandMutation, useCommandQuery } from '../../../lib/query';
 import { SettingRow } from '../SettingRow';
 import { McpGroups } from '../mcp/McpGroups';
+import { TAP } from '../mcp/tap';
 
 export const section: SectionMeta = { id: 'mcp', title: 'MCP server', order: 600, group: 'remote' };
 
@@ -56,6 +57,7 @@ export default function McpSection() {
           className="inline-flex"
         >
           <Switch
+            className={TAP.switch}
             checked={pref.enabled}
             aria-label="MCP server"
             onCheckedChange={(v) => set.mutate({ key: 'mcp', value: { ...pref, enabled: v } })}
@@ -67,7 +69,7 @@ export default function McpSection() {
           type="number"
           min={1024}
           max={65535}
-          className="w-28"
+          className={`w-28 ${TAP.input}`}
           data-testid="settings-mcp-port"
           value={portDraft ?? String(pref.port)}
           onChange={(e) => setPortDraft(e.target.value)}
@@ -81,13 +83,20 @@ export default function McpSection() {
           }}
         />
       </SettingRow>
-      <SettingRow label="Client config" hint="Copies a ready config with the access token to the clipboard.">
-        <div className="flex gap-2">
+      {/* label above its three controls at every width (they wrap on a phone instead of widening the row) */}
+      <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-sm">Client config</span>
+          <span className="text-xs text-muted-foreground">
+            Copies a ready config with the access token to the clipboard.
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-2">
           <select
             aria-label="MCP client"
             value={client}
             onChange={(e) => setClient(e.target.value as typeof client)}
-            className="rounded-md border bg-surface px-2 text-xs"
+            className={`w-full rounded-md border bg-surface px-2 text-xs sm:w-auto ${TAP.select}`}
           >
             {CLIENTS.map((c) => (
               <option key={c.value} value={c.value}>
@@ -98,6 +107,7 @@ export default function McpSection() {
           <Button
             size="sm"
             variant="secondary"
+            className={`flex-1 sm:flex-none ${TAP.sm}`}
             data-testid="settings-mcp-copy-config"
             onClick={() =>
               copy.mutate(
@@ -111,6 +121,7 @@ export default function McpSection() {
           <Button
             size="sm"
             variant="ghost"
+            className={`flex-1 sm:flex-none ${TAP.sm}`}
             data-testid="settings-mcp-regenerate-token"
             onClick={() =>
               regen.mutate(
@@ -122,10 +133,10 @@ export default function McpSection() {
             Regenerate token
           </Button>
         </div>
-      </SettingRow>
+      </div>
       <McpGroups status={s} />
       {s?.running && s.tools.length ? (
-        <p className="px-1 text-xs text-muted-foreground" data-testid="settings-mcp-local-tools">
+        <p className="px-1 text-xs break-words text-muted-foreground" data-testid="settings-mcp-local-tools">
           Local tools: {s.tools.join(', ')}
         </p>
       ) : null}
@@ -142,7 +153,7 @@ export default function McpSection() {
             data-testid="mcp-approval-history"
           >
             {decided.map((a) => (
-              <li key={a.id} data-testid="mcp-approval-row" data-state={a.status}>
+              <li key={a.id} className="break-words" data-testid="mcp-approval-row" data-state={a.status}>
                 {a.status} · {a.summary}
                 {a.error ? ` · ${a.error}` : ''}
               </li>

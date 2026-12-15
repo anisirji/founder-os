@@ -7,6 +7,7 @@ import { toast } from '../../../components/toast';
 import { usePreference } from '../../../hooks/preferences';
 import { useCommandMutation, useCommandQuery } from '../../../lib/query';
 import { SettingRow } from '../SettingRow';
+import { TAP } from '../mcp/tap';
 import { useMcpRemoteEvents } from '../mcp/useMcpRemoteEvents';
 
 export const section: SectionMeta = {
@@ -75,9 +76,11 @@ export default function McpTokensSection() {
       <p className="text-xs text-muted-foreground">
         For Codex on another computer or in Codex cloud: the token goes in the environment variable{' '}
         <code>FOUNDER_OS_TOKEN</code> and config.toml points at{' '}
-        <code data-testid="mcp-tokens-url">{url ?? 'your remote MCP URL'}</code> with{' '}
-        <code>bearer_token_env_var</code>. Works while this Mac is awake with Remote access on. Steps: Connect
-        Codex → Codex.
+        <code className="break-all" data-testid="mcp-tokens-url">
+          {url ?? 'your remote MCP URL'}
+        </code>{' '}
+        with <code>bearer_token_env_var</code>. Works while this Mac is awake with Remote access on. Steps:
+        Connect Codex → Codex.
       </p>
 
       {fresh ? (
@@ -88,29 +91,38 @@ export default function McpTokensSection() {
           <span className="text-sm">
             Token for <strong>{fresh.name}</strong>. Copy it now: it is shown only once.
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <code
-              className="min-w-0 flex-1 truncate rounded bg-surface-2 px-2 py-1 text-xs"
+              className="min-w-0 rounded bg-surface-2 px-2 py-1 text-xs break-all select-all sm:flex-1"
               data-testid="mcp-token-value"
             >
               {fresh.token}
             </code>
-            <Button
-              size="sm"
-              variant="secondary"
-              data-testid="mcp-token-copy"
-              onClick={() =>
-                void navigator.clipboard
-                  ?.writeText(fresh.token)
-                  .then(() => toast('Token copied', 'success'))
-                  .catch(() => toast('Copy failed: select the token and copy it', 'error'))
-              }
-            >
-              Copy
-            </Button>
-            <Button size="sm" variant="ghost" data-testid="mcp-token-done" onClick={() => setFresh(null)}>
-              Done
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                className={`flex-1 sm:flex-none ${TAP.sm}`}
+                data-testid="mcp-token-copy"
+                onClick={() =>
+                  void navigator.clipboard
+                    ?.writeText(fresh.token)
+                    .then(() => toast('Token copied', 'success'))
+                    .catch(() => toast('Copy failed: select the token and copy it', 'error'))
+                }
+              >
+                Copy
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className={`flex-1 sm:flex-none ${TAP.sm}`}
+                data-testid="mcp-token-done"
+                onClick={() => setFresh(null)}
+              >
+                Done
+              </Button>
+            </div>
           </div>
         </div>
       ) : null}
@@ -119,7 +131,7 @@ export default function McpTokensSection() {
         <span className="text-sm">New token</span>
         <SettingRow label="Name" hint="The device or environment, e.g. Work laptop, Codex cloud.">
           <Input
-            className="w-56"
+            className={`w-56 ${TAP.input}`}
             placeholder="Work laptop"
             maxLength={80}
             data-testid="mcp-token-name"
@@ -128,11 +140,12 @@ export default function McpTokensSection() {
           />
         </SettingRow>
         <SettingRow label="Tool groups" hint="Only groups also enabled for remote are usable.">
-          <div className="flex flex-wrap gap-3 text-xs">
+          <div className="flex flex-wrap gap-x-4 gap-y-0 text-xs sm:gap-3">
             {GROUPS.map((g) => (
-              <label key={g.id} className="flex items-center gap-1">
+              <label key={g.id} className={TAP.check}>
                 <input
                   type="checkbox"
+                  className="size-4 sm:size-auto"
                   data-testid={`mcp-token-group-${g.id}`}
                   checked={groups.includes(g.id)}
                   onChange={(e) =>
@@ -150,7 +163,7 @@ export default function McpTokensSection() {
             data-testid="mcp-token-expiry"
             value={expiry}
             onChange={(e) => setExpiry(e.target.value as typeof expiry)}
-            className="rounded-md border bg-surface px-2 py-1 text-xs"
+            className={`rounded-md border bg-surface px-2 text-xs ${TAP.select}`}
           >
             {EXPIRY.map((x) => (
               <option key={x.value} value={x.value}>
@@ -161,7 +174,7 @@ export default function McpTokensSection() {
         </SettingRow>
         <SettingRow label="Note (optional)" hint="Which client this is for, for your own reference.">
           <Input
-            className="w-56"
+            className={`w-56 ${TAP.input}`}
             placeholder="Codex CLI on the work laptop"
             maxLength={200}
             data-testid="mcp-token-note"
@@ -172,6 +185,7 @@ export default function McpTokensSection() {
         <div>
           <Button
             size="sm"
+            className={`w-full sm:w-auto ${TAP.sm}`}
             data-testid="mcp-token-create"
             disabled={!name.trim() || !groups.length || create.isPending}
             onClick={submit}
@@ -214,17 +228,17 @@ function TokenRow({
   const label = (g: string) => GROUPS.find((x) => x.id === g)?.label ?? g;
   return (
     <div
-      className="flex items-center justify-between gap-3"
+      className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
       data-testid="mcp-token-row"
       data-status={t.status}
     >
       <div className="flex min-w-0 flex-col">
-        <span className="flex items-center gap-2 text-sm">
-          {t.name}
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
+          <span className="min-w-0 break-words">{t.name}</span>
           <code className="text-xs text-muted-foreground">{t.displayPrefix}…</code>
           <Badge tone={STATUS_TONE[t.status]}>{t.status}</Badge>
         </span>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-xs break-words text-muted-foreground">
           {t.groups.map(label).join(', ')}
           {t.expiresAt ? ` · expires ${new Date(t.expiresAt).toLocaleDateString()}` : ' · no expiry'}
           {t.lastUsedAt
@@ -237,6 +251,7 @@ function TokenRow({
         <Button
           size="sm"
           variant="ghost"
+          className={`-ml-2.5 self-start sm:ml-0 sm:self-auto ${TAP.sm}`}
           data-testid="mcp-token-revoke"
           disabled={revoke.isPending}
           onClick={() =>

@@ -12,6 +12,7 @@ import { useCommandMutation, useCommandQuery } from '../../../lib/query';
 import { CSRF_HEADER, isWeb } from '../../../lib/webBridge';
 import { Markdown } from '../../../chat/Markdown';
 import { SettingRow } from '../SettingRow';
+import { TAP } from '../mcp/tap';
 
 export const section: SectionMeta = { id: 'web-access', title: 'Web access', order: 630, group: 'remote' };
 
@@ -134,6 +135,7 @@ export default function WebAccessSection() {
           className="inline-flex"
         >
           <Switch
+            className={TAP.switch}
             checked={pref.enabled}
             disabled={web}
             aria-label="Web version"
@@ -146,14 +148,14 @@ export default function WebAccessSection() {
         className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3"
         data-testid="settings-web-status"
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <span className="text-sm">Public URL</span>
           {s?.public_url ? (
             <a
               href={s.public_url}
               target="_blank"
               rel="noreferrer"
-              className="truncate text-sm text-primary"
+              className="max-w-full min-w-0 truncate text-sm text-primary"
               data-testid="web-public-url"
             >
               {s.public_url}
@@ -165,14 +167,14 @@ export default function WebAccessSection() {
           )}
         </div>
         {s?.local.url ? (
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className="text-sm">On this Mac</span>
-            <code className="text-xs" data-testid="web-local-url">
+            <code className="min-w-0 text-xs break-all" data-testid="web-local-url">
               {s.local.url}
             </code>
           </div>
         ) : null}
-        {s?.local.error ? <p className="text-xs text-danger">{s.local.error}</p> : null}
+        {s?.local.error ? <p className="text-xs break-words text-danger">{s.local.error}</p> : null}
         {!web ? (
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-xs text-muted-foreground">
@@ -182,6 +184,7 @@ export default function WebAccessSection() {
                 placeholder="os.example.com"
                 onChange={(e) => setDraft({ ...draft, hostname: e.target.value })}
                 onBlur={() => draft.hostname !== undefined && save({ hostname: nullable(draft.hostname) })}
+                className={TAP.input}
                 data-testid="web-hostname"
               />
             </label>
@@ -195,6 +198,7 @@ export default function WebAccessSection() {
                 onBlur={() =>
                   draft.ownerEmail !== undefined && save({ ownerEmail: nullable(draft.ownerEmail) })
                 }
+                className={TAP.input}
                 data-testid="web-owner-email"
               />
             </label>
@@ -209,6 +213,7 @@ export default function WebAccessSection() {
                   draft.localPort !== undefined &&
                   save({ localPort: draft.localPort.trim() ? Number(draft.localPort.trim()) : null })
                 }
+                className={TAP.input}
                 data-testid="web-local-port"
               />
             </label>
@@ -220,11 +225,15 @@ export default function WebAccessSection() {
         className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3"
         data-testid="settings-web-access-cf"
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <span className="text-sm">Cloudflare Access</span>
           {s?.access.configured ? (
             s.access.last_ok ? (
-              <Badge tone="success" data-testid="web-access-state">
+              <Badge
+                tone="success"
+                className="max-w-full whitespace-normal break-all"
+                data-testid="web-access-state"
+              >
                 <ShieldCheck className="size-3" /> JWT verified for {s.access.last_ok.email}
               </Badge>
             ) : (
@@ -239,9 +248,9 @@ export default function WebAccessSection() {
           )}
         </div>
         {s?.access.last_error && (!s.access.last_ok || s.access.last_error.at > s.access.last_ok.at) ? (
-          <p className="flex items-center gap-1 text-xs text-danger">
-            <ShieldAlert className="size-3.5" /> Last refused request ({when(s.access.last_error.at)}):{' '}
-            {s.access.last_error.reason}
+          <p className="text-xs break-words text-danger">
+            <ShieldAlert className="mr-1 inline size-3.5 align-[-2px]" /> Last refused request (
+            {when(s.access.last_error.at)}): {s.access.last_error.reason}
           </p>
         ) : null}
         {!web ? (
@@ -256,6 +265,7 @@ export default function WebAccessSection() {
                   draft.teamDomain !== undefined &&
                   save({ access: { ...pref.access, teamDomain: nullable(draft.teamDomain) } })
                 }
+                className={TAP.input}
                 data-testid="web-access-team"
               />
             </label>
@@ -268,6 +278,7 @@ export default function WebAccessSection() {
                 onBlur={() =>
                   draft.aud !== undefined && save({ access: { ...pref.access, aud: nullable(draft.aud) } })
                 }
+                className={TAP.input}
                 data-testid="web-access-aud"
               />
             </label>
@@ -284,22 +295,28 @@ export default function WebAccessSection() {
         className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3"
         data-testid="settings-web-pairing"
       >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-col">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-0.5">
             <span className="text-sm">Add a device</span>
             <span className="text-xs text-muted-foreground">
               On the new phone or computer, open the web version and choose “Add this device”, then type this
               code.
             </span>
           </div>
-          <Button size="sm" onClick={pairNew} disabled={createCode.isPending} data-testid="web-pair-new">
+          <Button
+            size="sm"
+            className={`w-full sm:w-auto ${TAP.sm}`}
+            onClick={pairNew}
+            disabled={createCode.isPending}
+            data-testid="web-pair-new"
+          >
             <KeyRound /> Pair a new device
           </Button>
         </div>
         {shownCode ? (
-          <div className="flex items-center justify-between gap-3 rounded-md bg-surface-2 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md bg-surface-2 px-3 py-2">
             <code
-              className="font-mono text-2xl font-semibold tracking-[0.2em] text-primary"
+              className="font-mono text-2xl font-semibold tracking-[0.2em] whitespace-nowrap text-primary"
               data-testid="web-pairing-code"
             >
               {shownCode.code}
@@ -309,6 +326,7 @@ export default function WebAccessSection() {
               <Button
                 size="xs"
                 variant="ghost"
+                className={TAP.xs}
                 onClick={() => cancelCode.mutate({}, { onSuccess: () => setCode(null) })}
               >
                 Cancel
@@ -331,20 +349,22 @@ export default function WebAccessSection() {
           s.passkeys.map((p) => (
             <div
               key={p.id}
-              className="flex items-center justify-between gap-3 text-sm"
+              className="flex items-start justify-between gap-3 text-sm sm:items-center"
               data-testid="web-passkey-row"
             >
-              <span className="min-w-0 truncate">
+              <span className="min-w-0 break-words max-sm:pt-2.5 sm:truncate">
                 <KeyRound className="mr-1.5 inline size-3.5 text-muted-foreground" />
                 {p.device_name}{' '}
-                <span className="text-xs text-muted-foreground">
-                  · {p.kind === 'browser' ? 'browser with password · ' : ''}
+                <span className="text-xs text-muted-foreground max-sm:mt-0.5 max-sm:block">
+                  <span className="max-sm:hidden">· </span>
+                  {p.kind === 'browser' ? 'browser with password · ' : ''}
                   {p.rp_id} · last used {when(p.last_used_at)}
                 </span>
               </span>
               <Button
                 size="xs"
                 variant="ghost"
+                className={TAP.xs}
                 onClick={() =>
                   revokePasskey.mutate(
                     { id: p.id },
@@ -368,10 +388,16 @@ export default function WebAccessSection() {
         className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3"
         data-testid="settings-web-sessions"
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <span className="text-sm">Signed-in browsers</span>
           {web ? (
-            <Button size="xs" variant="secondary" onClick={() => void signOutHere()} data-testid="web-logout">
+            <Button
+              size="xs"
+              variant="secondary"
+              className={TAP.xs}
+              onClick={() => void signOutHere()}
+              data-testid="web-logout"
+            >
               Sign out of this browser
             </Button>
           ) : null}
@@ -380,14 +406,15 @@ export default function WebAccessSection() {
           s.sessions.map((x) => (
             <div
               key={x.id}
-              className="flex items-center justify-between gap-3 text-sm"
+              className="flex items-start justify-between gap-3 text-sm sm:items-center"
               data-testid="web-session-row"
             >
-              <span className="min-w-0 truncate">
+              <span className="min-w-0 break-words max-sm:pt-2.5 sm:truncate">
                 <Laptop className="mr-1.5 inline size-3.5 text-muted-foreground" />
                 {x.device_name ?? shortAgent(x.user_agent)}{' '}
-                <span className="text-xs text-muted-foreground">
-                  · {shortAgent(x.user_agent)} · {x.ip ?? '?'} · active {when(x.last_seen_at)}
+                <span className="text-xs text-muted-foreground max-sm:mt-0.5 max-sm:block">
+                  <span className="max-sm:hidden">· </span>
+                  {shortAgent(x.user_agent)} · {x.ip ?? '?'} · active {when(x.last_seen_at)}
                 </span>
                 {x.current ? (
                   <Badge tone="info" className="ml-2">
@@ -398,6 +425,7 @@ export default function WebAccessSection() {
               <Button
                 size="xs"
                 variant="ghost"
+                className={TAP.xs}
                 onClick={() =>
                   x.current
                     ? void signOutHere()
@@ -421,10 +449,10 @@ export default function WebAccessSection() {
 
       {audit.data?.length ? (
         <details className="rounded-lg border bg-card px-4 py-3 text-sm">
-          <summary className="cursor-pointer">Recent web activity</summary>
+          <summary className="cursor-pointer max-sm:-my-3 max-sm:py-3">Recent web activity</summary>
           <ul className="mt-2 flex flex-col gap-1 text-xs text-muted-foreground" data-testid="web-audit">
             {audit.data.map((a) => (
-              <li key={a.id} className={a.ok ? undefined : 'text-danger'}>
+              <li key={a.id} className={a.ok ? 'break-words' : 'break-words text-danger'}>
                 {when(a.at)} · {a.event}
                 {a.command ? ` ${a.command}` : ''}
                 {a.detail ? ` — ${a.detail}` : ''}
@@ -436,10 +464,10 @@ export default function WebAccessSection() {
       ) : null}
 
       {webSteps.length ? (
-        <div className="rounded-lg border bg-card px-4 py-3">
+        <div className="min-w-0 rounded-lg border bg-card px-4 py-3 break-words">
           <button
             type="button"
-            className="text-sm text-primary"
+            className="text-left text-sm text-primary max-sm:-my-3 max-sm:min-h-10 max-sm:w-full max-sm:py-3"
             onClick={() => setShowSteps((v) => !v)}
             data-testid="web-setup-toggle"
           >
