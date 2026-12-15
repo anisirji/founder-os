@@ -40,6 +40,8 @@ import {
   parseJsonLoose,
   repairInstruction,
   resolveMeta,
+  streamSink,
+  type StreamSink,
 } from './shared.js';
 
 export interface AnthropicProviderOptions {
@@ -93,8 +95,26 @@ export function createAnthropicProvider(opts: AnthropicProviderOptions): AiProvi
     return params;
   }
 
-  async function call(params: MessageCreateParamsNonStreaming, meta: CallMeta, signal?: AbortSignal) {
-    const resp = await client.beta.messages.create(params, signal ? { signal } : undefined);
+  /** Streams one turn: text deltas and tool-call starts go to `live`; resolves with the same message as create(). */
+  async function streamed(params: MessageCreateParamsNonStreaming, live: StreamSink, signal?: AbortSignal) {
+    const stream = client.beta.messages.stream(params, signal ? { signal } : undefined);
+    stream.on('text', (delta) => live.text(delta));
+    stream.on('streamEvent', (ev) => {
+      if (ev.type === 'content_block_start' && ev.content_block.type === 'tool_use')
+        live.tool(ev.content_block.name);
+    });
+    return (await stream.finalMessage()) as BetaMessage;
+  }
+
+  async function call(
+    params: MessageCreateParamsNonStreaming,
+    meta: CallMeta,
+    signal?: AbortSignal,
+    live?: StreamSink,
+  ) {
+    const resp = live
+      ? await streamed(params, live, signal)
+      : await client.beta.messages.create(params, signal ? { signal } : undefined);
     const entry = usageOf(resp);
     await emitUsage(sink, meta, entry);
     if (resp.stop_reason === 'refusal') {
@@ -144,7 +164,12 @@ export function createAnthropicProvider(opts: AnthropicProviderOptions): AiProvi
       for (let step = 0; step < maxSteps; step++) {
         // After the first required call, let the model finish freely.
         if (forced && records.length > 0) params.tool_choice = { type: 'auto' };
-        const { resp, entry } = await call({ ...params, messages }, meta, req.signal);
+        const { resp, entry } = await call(
+          { ...params, messages },
+          meta,
+          req.signal,
+          streamSink(req.onStream, step),
+        );
         report = addToReport(report, entry);
         // Append the full content (append-only history keeps thinking blocks valid).
         messages.push({ role: 'assistant', content: resp.content as BetaContentBlockParam[] });

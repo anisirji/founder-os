@@ -4,13 +4,17 @@
  * is an ordered list of `{ "match": "<substring of url + body>", "status"?: 200, "response": {...} }`; each entry
  * answers one request. The file is read at the first request, so a test may write it after launch (e.g. with ids
  * it created). Requests are recorded in `globalThis.__aniTest.ai.requests()`. Never active otherwise.
+ * When the app streams (chat), a scripted response is sent as the provider's event stream, cut into small text
+ * deltas; `"stream": { "chunk": 4, "delayMs": 150 }` on an entry slows it down so a test can see partial text.
  */
 import { readFileSync } from 'node:fs';
+import { sseResponse, type SseOptions } from './testStream';
 
 interface MockEntry {
   match: string;
   status?: number;
   response: unknown;
+  stream?: SseOptions;
 }
 
 export interface AiTestMock {
@@ -31,8 +35,11 @@ export function aiTestMockFromEnv(env: NodeJS.ProcessEnv = process.env): AiTestM
     if (url.startsWith('data:')) return globalThis.fetch(url);
     const body = typeof init?.body === 'string' ? init.body : '';
     let model: string | null = null;
+    let stream = false;
     try {
-      model = (JSON.parse(body) as { model?: string }).model ?? null;
+      const parsed = JSON.parse(body) as { model?: string; stream?: boolean };
+      model = parsed.model ?? null;
+      stream = parsed.stream === true;
     } catch {
       /* multipart (transcription) */
     }
@@ -45,8 +52,10 @@ export function aiTestMockFromEnv(env: NodeJS.ProcessEnv = process.env): AiTestM
         headers: { 'content-type': 'application/json' },
       });
     used.add(i);
+    const status = entries[i]!.status ?? 200;
+    if (stream && status === 200) return sseResponse(url, entries[i]!.response, entries[i]!.stream);
     return new Response(JSON.stringify(entries[i]!.response), {
-      status: entries[i]!.status ?? 200,
+      status,
       headers: { 'content-type': 'application/json' },
     });
   };

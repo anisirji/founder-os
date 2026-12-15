@@ -7,7 +7,8 @@
  *   3. Anything else goes to the AI provider (manual request: the daily auto cap does not apply). Its tool calls
  *      run as actor `ai` in one undo batch; gated calls (apply_schedule, > 3 entities, confirm policies) come
  *      back as plan / confirm cards; UI tools (navigate, start_voice_capture, open_quick_checkin) become
- *      client actions.
+ *      client actions. With a `streamId` the reply streams as `chat:stream` events while this runs (text deltas,
+ *      "using <tool>" lines); the persisted message is the same either way.
  * Messages are written by `chat_write` as actor `system`, so ⌘Z only ever undoes the user's data.
  */
 import { isNull } from 'drizzle-orm';
@@ -21,8 +22,10 @@ import { projects } from '../db/schema';
 import { getPreference } from '../preferences/read';
 import { getAi, pruneExpired } from '../ai/runtime';
 import type { ChatMessage, ToolCallRecord } from '../ai/types';
+import type { EventHub } from '../events';
 import { cardsForResult, localSummary, planCard, type CardContext } from './cards';
 import { SETTINGS_SECTION_FOR } from './exposure';
+import { createChatStream } from './stream';
 
 /** Local commands the chat runs without AI (the parse_palette command set). */
 export const LOCAL_COMMANDS = new Set([
@@ -93,6 +96,8 @@ export function decideRoute(
 export interface SendInput {
   threadId?: string | null;
   text: string;
+  /** chosen by the sender: AI progress is emitted as `chat:stream` events tagged with it */
+  streamId?: string | null;
 }
 
 export interface SendResult {
@@ -106,6 +111,7 @@ export interface SendResult {
 interface Rt {
   bus: CommandBus;
   db: Db;
+  events?: EventHub;
 }
 
 async function write(rt: Rt, op: Record<string, unknown>): Promise<{ id: string }> {
@@ -321,16 +327,28 @@ export async function sendChat(rt: Rt, input: SendInput): Promise<SendResult> {
   } else if (route.kind === 'local') {
     out = { ...(await runLocal(rt, route.command, route.input, ctx)), route: 'local' };
   } else {
+    const events = rt.events;
+    const live =
+      input.streamId && events
+        ? createChatStream({
+            streamId: input.streamId,
+            threadId,
+            emit: (p) => events.emit('chat:stream', p),
+          })
+        : null;
+    const stream = live ? { onStream: live.push } : {};
     try {
       const ai = getAi();
       pruneExpired(ai);
+      live?.start();
       const turn = await aiCommandCall(() =>
         route.kind === 'plan'
           ? ai.service.planDay(
               [route.date ? `Plan ${route.date}.` : '', route.instruction].filter(Boolean).join(' '),
               'manual',
+              stream,
             )
-          : ai.service.chat(history, text),
+          : ai.service.chat(history, text, stream),
       );
       storeConfirmations(turn);
       const r = cardsFromTurn(turn.toolCalls, rt.bus, ctx);
@@ -359,6 +377,8 @@ export async function sendChat(rt: Rt, input: SendInput): Promise<SendResult> {
           route: 'local',
         };
       } else out = { ...aiErrorCards(e), undoToken: null, route: 'ai' };
+    } finally {
+      live?.end();
     }
   }
 

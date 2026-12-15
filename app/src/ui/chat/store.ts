@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { LiveTurn } from './stream';
 
 const KEY = 'anios.chat.activeThread';
 const read = (): string | null => {
@@ -32,6 +33,8 @@ interface ChatUiState {
   /** queued from elsewhere (⌘K "Ask AI: …"), sent by whichever chat view is mounted */
   queued: string | null;
   recording: boolean;
+  /** the AI reply streaming in for the in-flight message (null when none or the event stream is unavailable) */
+  live: LiveTurn | null;
   setThread(id: string | null): void;
   setPending(text: string | null): void;
   setBusy(b: boolean): void;
@@ -39,6 +42,7 @@ interface ChatUiState {
   setLastSent(t: string | null): void;
   queue(t: string | null): void;
   setRecording(r: boolean): void;
+  setLive(fn: (l: LiveTurn | null) => LiveTurn | null): void;
 }
 
 export const useChatUi = create<ChatUiState>((set) => ({
@@ -49,6 +53,7 @@ export const useChatUi = create<ChatUiState>((set) => ({
   lastSent: null,
   queued: null,
   recording: false,
+  live: null,
   setThread: (activeThreadId) => {
     save(activeThreadId);
     set({ activeThreadId });
@@ -59,4 +64,5 @@ export const useChatUi = create<ChatUiState>((set) => ({
   setLastSent: (lastSent) => set({ lastSent }),
   queue: (queued) => set({ queued }),
   setRecording: (recording) => set({ recording }),
+  setLive: (fn) => set((s) => ({ live: fn(s.live) })),
 }));

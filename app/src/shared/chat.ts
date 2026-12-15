@@ -143,3 +143,16 @@ export interface ChatMessageOut {
 
 /** A client-side action the renderer performs after a turn (the model's UI tools). */
 export type ChatUiAction = { type: 'navigate'; path: string } | { type: 'voice' } | { type: 'quick_checkin' };
+
+/**
+ * `chat:stream` event: live progress of one AI chat turn while `chat_send` is still running. The sender picks
+ * `streamId` (chat_send input) and only shows its own stream; the persisted message replaces it when the command
+ * resolves. Order: start → (text | tool)* → end. `text` is a chunk to append to `step`'s text; a later step with
+ * text replaces the earlier step's text (tool calls sit between steps). Chunks are coalesced (≤ ~16 events/s).
+ */
+export type ChatStreamPayload = { streamId: string; threadId: string; seq: number } & (
+  | { type: 'start' }
+  | { type: 'text'; step: number; text: string }
+  | { type: 'tool'; step: number; name: string; label: string }
+  | { type: 'end' }
+);

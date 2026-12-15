@@ -72,6 +72,14 @@ export type ToolHandler = (call: ToolCall) => Promise<ToolOutcome>;
 
 export type ToolChoice = 'auto' | 'none' | 'required';
 
+/**
+ * Live progress of a streamed chat() call. `step` is the model round-trip (0, 1, … in the tool loop); the text of a
+ * step arrives as deltas, and a later step's text replaces an earlier one (like `ChatResult.text`, the last step
+ * with text wins). `tool` fires when the model starts writing a tool call, before it runs.
+ */
+export type ChatStreamEvent =
+  { type: 'text'; step: number; text: string } | { type: 'tool'; step: number; name: string };
+
 export interface ChatRequest {
   system: string;
   messages: ChatMessage[];
@@ -86,6 +94,8 @@ export interface ChatRequest {
   effort?: Effort;
   maxOutputTokens?: number;
   signal?: AbortSignal;
+  /** When set, model turns are streamed and progress is reported here; the result is the same as without it. */
+  onStream?: (e: ChatStreamEvent) => void;
 }
 
 export interface ToolCallRecord {

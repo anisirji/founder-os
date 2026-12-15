@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { sseResponse, type SseOptions } from '@core/ai/testStream';
 /**
  * HTTP-level mock for both SDKs: inject as `fetch`. Each request is matched against a queue of
  * responders (FIFO). Captures every request (url, method, headers, parsed JSON body).
@@ -160,3 +161,14 @@ export const oReasoning = () => ({
   summary: [],
   encrypted_content: 'enc',
 });
+
+/**
+ * Streams a builder's response (`anthropicMsg` / `openaiResp`) as the provider's SSE event stream, like the real
+ * API does for `stream: true`. The request is checked to really ask for a stream.
+ */
+export function streamed(r: { json: unknown }, o: SseOptions = {}): Responder {
+  return (req) => {
+    if (req.body?.stream !== true) throw new Error(`expected a streaming request to ${req.url}`);
+    return sseResponse(req.url, r.json, o);
+  };
+}

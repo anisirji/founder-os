@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Sparkles, Undo2, WifiOff } from 'lucide-react';
+import { memo, useDeferredValue, useEffect, useRef } from 'react';
+import { LoaderCircle, Sparkles, Undo2, WifiOff } from 'lucide-react';
 import type { ChatMessageOut } from '@shared/chat';
 import { cn } from '../lib/utils';
 import { useChatThread } from '../hooks/chat';
@@ -7,6 +7,7 @@ import { ChatCards, type CardHandlers } from './cards/ChatCards';
 import { Composer } from './Composer';
 import { Markdown } from './Markdown';
 import { useChatUi } from './store';
+import type { LiveTurn } from './stream';
 import { useChat, useChatEffects } from './useChat';
 
 /** DECISIONS §24 suggested prompts (empty state). */
@@ -34,6 +35,54 @@ function Thinking() {
         <span className="size-1.5 animate-bounce rounded-full bg-ai [animation-delay:-0.1s]" />
         <span className="size-1.5 animate-bounce rounded-full bg-ai" />
       </span>
+    </li>
+  );
+}
+
+/** Re-parses only when the (deferred) text changes; the streamed text grows ≤ ~16 times a second. */
+const LiveMarkdown = memo(function LiveMarkdown({ text }: { text: string }) {
+  return <Markdown text={text} />;
+});
+
+/** The AI reply while it streams in (`chat:stream`); replaced by the persisted message when the turn ends. */
+function LiveMessage({ live, compact }: { live: LiveTurn; compact: boolean }) {
+  const text = useDeferredValue(live.text);
+  return (
+    <li
+      className="flex flex-col items-start"
+      data-testid="chat-live"
+      data-state={live.done ? 'done' : 'streaming'}
+      aria-busy={!live.done}
+    >
+      <div className="flex w-full gap-3">
+        {!compact ? (
+          <span
+            className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-ai-soft"
+            aria-hidden
+          >
+            <Sparkles className={cn('size-3.5 text-ai', !live.done && 'animate-pulse')} />
+          </span>
+        ) : null}
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          {text.trim() ? (
+            <div
+              className="text-[14px] leading-relaxed text-foreground/95 [overflow-wrap:anywhere]"
+              data-testid="chat-live-text"
+            >
+              <LiveMarkdown text={text} />
+            </div>
+          ) : null}
+          {live.tool ? (
+            <p
+              className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+              data-testid="chat-live-tool"
+            >
+              <LoaderCircle className="size-3 shrink-0 animate-spin text-ai" aria-hidden />
+              <span className="truncate">Using {live.tool}…</span>
+            </p>
+          ) : null}
+        </div>
+      </div>
     </li>
   );
 }
@@ -127,9 +176,11 @@ export function ChatView({
   const threadId = useChatUi((s) => s.activeThreadId);
   const pending = useChatUi((s) => s.pending);
   const busy = useChatUi((s) => s.busy);
+  const live = useChatUi((s) => s.live);
   const q = useChatThread(threadId);
   const compact = variant === 'panel';
   const end = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (q.error?.code === 'not_found') useChatUi.getState().setThread(null);
@@ -142,6 +193,20 @@ export function ChatView({
     end.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' });
   }, [messages.length, busy, pending]);
 
+  // the streamed reply: dedupe with the persisted message (same turn) as soon as the thread holds it
+  const replaced = !!live?.assistantMessageId && messages.some((m) => m.id === live.assistantMessageId);
+  useEffect(() => {
+    if (replaced) useChatUi.getState().setLive((l) => (l?.assistantMessageId ? null : l));
+  }, [replaced]);
+  const showLive = !!live && !replaced && (!!live.text.trim() || !!live.tool);
+  // follow the growing text, unless the user scrolled up to read
+  const liveSize = showLive ? live.text.length + (live.tool ?? '').length : 0;
+  useEffect(() => {
+    const el = scroller.current;
+    if (!liveSize || !el) return;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight;
+  }, [liveSize]);
+
   const h = (m: ChatMessageOut): CardHandlers => ({
     open: chat.openPath,
     apply: (c) => void chat.cardAction(m.id, c, 'apply'),
@@ -150,14 +215,16 @@ export function ChatView({
     compact,
   });
 
-  const isEmpty = !messages.length && !showPending;
+  const isEmpty = !messages.length && !showPending && !showLive;
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="chat-view" data-variant={variant}>
       <div
+        ref={scroller}
         className={cn('min-h-0 flex-1 overflow-y-auto', compact ? 'px-3 py-4' : 'px-4 py-4 sm:px-6 sm:py-6')}
         role="log"
         aria-live="polite"
+        aria-busy={showLive && !live.done}
       >
         <div className={cn('mx-auto flex w-full flex-col', compact ? '' : 'max-w-[760px]')}>
           {isEmpty ? (
@@ -222,7 +289,7 @@ export function ChatView({
                   <UserBubble text={pending!} />
                 </li>
               ) : null}
-              {busy ? <Thinking /> : null}
+              {showLive ? <LiveMessage live={live} compact={compact} /> : busy ? <Thinking /> : null}
             </ol>
           )}
           <div ref={end} />

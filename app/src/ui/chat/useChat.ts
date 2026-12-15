@@ -8,8 +8,12 @@ import { isWeb } from '../lib/webBridge';
 import { useTimelineStore } from '../pages/Timeline/store';
 import { openPath } from './openPath';
 import { useChatUi } from './store';
+import { newLiveTurn, newStreamId, reduceLiveTurn } from './stream';
 
 const errText = (e: unknown) => (e as AniError)?.message ?? 'Something went wrong.';
+
+/** How long a finished live reply may wait for the thread to show the persisted message before it is dropped. */
+const LIVE_GRACE_MS = 4000;
 
 /** Composer 🎙: the main process records (hidden recorder) and sends back the transcript (`chat:voice`). */
 export async function toggleVoice(): Promise<void> {
@@ -48,12 +52,26 @@ export function useChat() {
       s.setPending(text);
       s.setLastSent(text);
       s.setDraft('');
+      // the AI reply streams in as chat:stream events tagged with this id (useChatEffects); without them the
+      // reply simply appears when the command resolves, as before
+      const streamId = newStreamId();
+      s.setLive(() => newLiveTurn(streamId));
       try {
-        const out = await run('chat_send', { threadId: s.activeThreadId, text });
+        const out = await run('chat_send', { threadId: s.activeThreadId, text, streamId });
+        // keep the streamed text until the thread shows the persisted message (ChatView drops it then)
+        useChatUi
+          .getState()
+          .setLive((l) =>
+            l?.id === streamId
+              ? { ...l, done: true, tool: null, assistantMessageId: out.assistantMessageId }
+              : l,
+          );
+        setTimeout(() => useChatUi.getState().setLive((l) => (l?.id === streamId ? null : l)), LIVE_GRACE_MS);
         if (out.threadId !== useChatUi.getState().activeThreadId)
           useChatUi.getState().setThread(out.threadId);
         perform(out.uiActions);
       } catch (e) {
+        useChatUi.getState().setLive((l) => (l?.id === streamId ? null : l));
         const err = e as AniError;
         if (err.code === 'not_found') useChatUi.getState().setThread(null);
         toast(errText(e), 'error');
@@ -108,6 +126,7 @@ export function useChat() {
   );
 
   const newChat = useCallback(() => {
+    useChatUi.getState().setLive(() => null);
     useChatUi.getState().setThread(null);
     useChatUi.getState().setDraft('');
   }, []);
@@ -116,7 +135,8 @@ export function useChat() {
 }
 
 /**
- * Mount once per chat view: voice transcripts become messages, and a queued ⌘K "Ask AI" text is sent.
+ * Mount once per chat view: voice transcripts become messages, the AI reply streams into `live`, and a queued
+ * ⌘K "Ask AI" text is sent.
  * `active` lets the ⌘J panel stand down while Home is showing the same conversation.
  */
 export function useChatEffects(send: (t: string) => Promise<void>, active = true) {
@@ -126,6 +146,9 @@ export function useChatEffects(send: (t: string) => Promise<void>, active = true
     if (!active) return;
     const offState = onEvent('capture:voice', (v) =>
       useChatUi.getState().setRecording(v.state === 'recording'),
+    );
+    const offStream = onEvent('chat:stream', (e) =>
+      useChatUi.getState().setLive((l) => (l ? reduceLiveTurn(l, e) : l)),
     );
     const offText = onEvent('chat:voice', (v) => {
       useChatUi.getState().setRecording(false);
@@ -138,6 +161,7 @@ export function useChatEffects(send: (t: string) => Promise<void>, active = true
     });
     return () => {
       offState();
+      offStream();
       offText();
     };
   }, [send, active]);

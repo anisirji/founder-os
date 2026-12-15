@@ -1,6 +1,15 @@
 import type { z } from 'zod';
 import { InvalidToolDefinitionError, UnsupportedMediaError } from '../errors.js';
-import type { CallMeta, ContentPart, LogUsage, ProviderName, ToolSpec, UsageEntry } from '../types.js';
+import type {
+  CallMeta,
+  ChatRequest,
+  ChatStreamEvent,
+  ContentPart,
+  LogUsage,
+  ProviderName,
+  ToolSpec,
+  UsageEntry,
+} from '../types.js';
 import { estimateCost } from '../usage.js';
 
 export const SUPPORTED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
@@ -88,4 +97,28 @@ export function resolveMeta(
 
 export function defaultId(): string {
   return globalThis.crypto.randomUUID();
+}
+
+/** What a provider's streaming call reports while one model turn is arriving. */
+export interface StreamSink {
+  text(delta: string): void;
+  tool(name: string): void;
+}
+
+/** Sink for one step of a streamed chat() call, or undefined (non-streaming). Listener errors never break a turn. */
+export function streamSink(onStream: ChatRequest['onStream'], step: number): StreamSink | undefined {
+  if (!onStream) return undefined;
+  const safe = (e: ChatStreamEvent) => {
+    try {
+      onStream(e);
+    } catch {
+      /* progress is display-only */
+    }
+  };
+  return {
+    text: (text) => {
+      if (text) safe({ type: 'text', step, text });
+    },
+    tool: (name) => safe({ type: 'tool', step, name }),
+  };
 }

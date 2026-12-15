@@ -37,6 +37,8 @@ import {
   parseJsonLoose,
   repairInstruction,
   resolveMeta,
+  streamSink,
+  type StreamSink,
 } from './shared.js';
 
 export interface OpenAIProviderOptions {
@@ -93,8 +95,37 @@ export function createOpenAIProvider(opts: OpenAIProviderOptions): AiProvider {
     return params;
   }
 
-  async function call(params: ResponseCreateParamsNonStreaming, meta: CallMeta, signal?: AbortSignal) {
-    const resp = await client.responses.create(params, signal ? { signal } : undefined);
+  /** Streams one turn: text deltas and function-call starts go to `live`; resolves with the final Response. */
+  async function streamed(params: ResponseCreateParamsNonStreaming, live: StreamSink, signal?: AbortSignal) {
+    const stream = await client.responses.create(
+      { ...params, stream: true },
+      signal ? { signal } : undefined,
+    );
+    let final: Response | null = null;
+    for await (const ev of stream) {
+      if (ev.type === 'response.output_text.delta') live.text(ev.delta);
+      else if (ev.type === 'response.output_item.added' && ev.item.type === 'function_call')
+        live.tool(ev.item.name);
+      else if (
+        ev.type === 'response.completed' ||
+        ev.type === 'response.incomplete' ||
+        ev.type === 'response.failed'
+      )
+        final = ev.response;
+    }
+    if (!final) throw new Error('OpenAI stream ended without a response');
+    return final;
+  }
+
+  async function call(
+    params: ResponseCreateParamsNonStreaming,
+    meta: CallMeta,
+    signal?: AbortSignal,
+    live?: StreamSink,
+  ) {
+    const resp = live
+      ? await streamed(params, live, signal)
+      : await client.responses.create(params, signal ? { signal } : undefined);
     const entry = usageOf(resp, model);
     await emitUsage(sink, meta, entry);
     const refusal = refusalOf(resp);
@@ -150,7 +181,12 @@ export function createOpenAIProvider(opts: OpenAIProviderOptions): AiProvider {
 
       for (let step = 0; step < maxSteps; step++) {
         if (choice === 'required' && records.length > 0) params.tool_choice = 'auto';
-        const { resp, entry } = await call({ ...params, input }, meta, req.signal);
+        const { resp, entry } = await call(
+          { ...params, input },
+          meta,
+          req.signal,
+          streamSink(req.onStream, step),
+        );
         report = addToReport(report, entry);
         input.push(...(resp.output as unknown as ResponseInputItem[]));
         const text = textOf(resp);

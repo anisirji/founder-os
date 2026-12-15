@@ -27,7 +27,14 @@ import { defaultId } from './providers/shared.js';
 import { buildToolSpecs, type CommandDef } from './tools/commands.js';
 import { createToolExecutor, type RunCommand, type ToolExecutor } from './tools/executor.js';
 import type { TranscribeInput, TranscribeResult } from './transcribe.js';
-import type { CallMeta, ChatMessage, ChatResult, RequestMode, StructuredResult } from './types.js';
+import type {
+  CallMeta,
+  ChatMessage,
+  ChatRequest,
+  ChatResult,
+  RequestMode,
+  StructuredResult,
+} from './types.js';
 import { DEFAULT_DAILY_AUTO_CAP, createUsageGate, type UsageGate } from './usage.js';
 
 export interface AiServiceOptions {
@@ -60,13 +67,21 @@ export interface AiService {
     args: { period: CheckinPeriod; planned: string; recordedSummary?: string; answer: string },
     mode: RequestMode,
   ): Promise<StructuredResult<CheckinInterpretation>>;
-  planDay(instruction: string | undefined, mode?: RequestMode): Promise<ToolTurnResult>;
+  planDay(
+    instruction: string | undefined,
+    mode?: RequestMode,
+    opts?: Pick<ChatRequest, 'onStream'>,
+  ): Promise<ToolTurnResult>;
   narrateReview(
     metrics: ReviewMetricsInput,
     opts?: { allowedCommands?: string[]; mode?: RequestMode },
   ): Promise<StructuredResult<ReviewNarration>>;
-  /** Chat panel turn. `history` excludes the new message. */
-  chat(history: ChatMessage[], userText: string, opts?: { readOnly?: boolean }): Promise<ToolTurnResult>;
+  /** Chat panel turn. `history` excludes the new message. `onStream` streams the model turns (same result). */
+  chat(
+    history: ChatMessage[],
+    userText: string,
+    opts?: { readOnly?: boolean } & Pick<ChatRequest, 'onStream'>,
+  ): Promise<ToolTurnResult>;
   transcribe(input: TranscribeInput, mode: RequestMode): Promise<TranscribeResult>;
 }
 
@@ -91,7 +106,7 @@ export function createAiService(o: AiServiceOptions): AiService {
     messages: ChatMessage[],
     toolNames: readonly string[] | undefined,
     toolChoice: 'auto' | 'required',
-    readOnly = false,
+    opts: { readOnly?: boolean } & Pick<ChatRequest, 'onStream'> = {},
   ): Promise<ToolTurnResult> {
     const { settings, meta } = await start(purpose, mode);
     const provider = createAiProvider(settings, deps);
@@ -104,9 +119,20 @@ export function createAiService(o: AiServiceOptions): AiService {
       newId,
       ...(o.preview ? { preview: o.preview } : {}),
     });
-    const tools = buildToolSpecs(commands, { ...(toolNames ? { include: [...toolNames] } : {}), readOnly });
+    const tools = buildToolSpecs(commands, {
+      ...(toolNames ? { include: [...toolNames] } : {}),
+      readOnly: opts.readOnly ?? false,
+    });
     const res = await provider.chat(
-      { system, messages, tools, toolChoice, onToolCall: executor.handle, purpose },
+      {
+        system,
+        messages,
+        tools,
+        toolChoice,
+        onToolCall: executor.handle,
+        purpose,
+        ...(opts.onStream ? { onStream: opts.onStream } : {}),
+      },
       meta,
     );
     return { ...res, batchId, executor };
@@ -145,7 +171,7 @@ export function createAiService(o: AiServiceOptions): AiService {
       );
     },
 
-    async planDay(instruction, mode = 'manual') {
+    async planDay(instruction, mode = 'manual', opts = {}) {
       const ctx = await o.buildContext();
       return toolTurn(
         'plan_day',
@@ -154,6 +180,7 @@ export function createAiService(o: AiServiceOptions): AiService {
         [{ role: 'user', content: buildPlanDayMessage(ctx.text, instruction) }],
         PLAN_DAY_TOOLS,
         'required',
+        opts,
       );
     },
 
@@ -181,7 +208,7 @@ export function createAiService(o: AiServiceOptions): AiService {
         ...history,
         { role: 'user', content: withContext(ctx.text, userText) },
       ];
-      return toolTurn('chat', 'manual', CHAT_SYSTEM, messages, undefined, 'auto', opts.readOnly ?? false);
+      return toolTurn('chat', 'manual', CHAT_SYSTEM, messages, undefined, 'auto', opts);
     },
 
     async transcribe(input, mode) {
