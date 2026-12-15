@@ -58,7 +58,30 @@ export default defineConfig({
     resolve: { alias },
     plugins: [react(), tailwindcss(), cspPlugin()],
     build: {
-      rollupOptions: { input: rendererInputs },
+      // electron-vite leaves the renderer unminified; the web version downloads it over the tunnel.
+      minify: true,
+      rollupOptions: {
+        input: rendererInputs,
+        output: {
+          // Long-lived vendor chunks: an app-code change leaves them cached in the browser and at the edge.
+          codeSplitting: {
+            groups: [
+              { name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
+              {
+                name: 'charts',
+                test: /[\\/]node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor|@reduxjs|immer|reselect|react-redux|redux|decimal\.js-light|es-toolkit|internmap)[\\/]/,
+                priority: 20,
+              },
+              {
+                name: 'calendar',
+                test: /[\\/]node_modules[\\/](@fullcalendar|@full-ui|temporal-polyfill)[\\/]/,
+                priority: 20,
+              },
+              { name: 'vendor', test: /[\\/]node_modules[\\/]/, priority: 10, entriesAware: true },
+            ],
+          },
+        },
+      },
     },
   },
 });

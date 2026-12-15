@@ -6,8 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./pwa/apple-touch-icon.png" />
+    <!-- the logo on the sign-in card: fetched with the bundles, not after React renders -->
+    <link rel="preload" href="./pwa/icon-192.png" as="image" />
     <meta name="theme-color" content="#0E0D0C" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Founder OS" />
     <title>Sign in · Founder OS</title>
   </head>

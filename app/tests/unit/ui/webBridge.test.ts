@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createWebBridge, isWeb } from '../../../src/ui/lib/webBridge';
+import { createWebBridge, isWeb, readBoot } from '../../../src/ui/lib/webBridge';
 import { collectSections } from '../../../src/ui/lib/collect';
 import { registerDesktopOnly } from '../../../src/ui/web/desktopOnly';
 import { useWebUi } from '../../../src/ui/web/store';
@@ -60,13 +60,16 @@ describe('web bridge: run', () => {
 
   it('signs out on 401 and reports an unreachable Mac on non-JSON / network errors', async () => {
     const signedOut = vi.fn();
-    const b401 = createWebBridge({
-      fetch: fakeFetch(() => json({ error: 'signed_out' }, 401)).fn,
-      onSignedOut: signedOut,
-    });
-    expect(await b401.run('ping', {})).toMatchObject({ ok: false, error: { code: 'unauthorized' } });
-    await b401.run('ping', {});
+    const f401 = fakeFetch(() => json({ error: 'signed_out' }, 401));
+    const b401 = createWebBridge({ fetch: f401.fn, onSignedOut: signedOut });
+    // on the way to the sign-in screen: calls never settle (no error toasts), and no more requests go out
+    const pending = Symbol('pending');
+    const settled = (p: Promise<unknown>) =>
+      Promise.race([p, new Promise((r) => setTimeout(() => r(pending), 30))]);
+    expect(await settled(b401.run('ping', {}))).toBe(pending);
+    expect(await settled(b401.run('ping', {}))).toBe(pending);
     expect(signedOut).toHaveBeenCalledTimes(1);
+    expect(f401.calls).toHaveLength(1);
 
     const html = createWebBridge({
       fetch: fakeFetch(
@@ -96,6 +99,50 @@ describe('web bridge: run', () => {
     b.intercept('open_quick_checkin', () => ({ ok: true, data: { opened: true }, changes: [] }));
     expect(await b.run('open_quick_checkin', {})).toMatchObject({ ok: true });
     expect(f.calls).toHaveLength(0);
+  });
+});
+
+describe('web bridge: boot results', () => {
+  const prefs = { ok: true, data: { 'firstrun.completed': true }, changes: [] };
+
+  it('answers the first empty-input call from the page, then asks the Mac', async () => {
+    const f = fakeFetch(() => json({ ok: true, data: { fresh: true }, changes: [] }));
+    const b = createWebBridge({ fetch: f.fn, boot: { get_preferences: prefs } });
+    expect(await b.run('get_preferences', { key: 'x' })).toMatchObject({ data: { fresh: true } });
+    expect(f.calls).toHaveLength(1); // a call with input is never answered from boot
+    expect(await b.run('get_preferences', {})).toEqual(prefs);
+    expect(f.calls).toHaveLength(1);
+    expect(await b.run('get_preferences', {})).toMatchObject({ data: { fresh: true } });
+    expect(f.calls).toHaveLength(2);
+  });
+
+  it('drops boot results once the Mac reports a change', async () => {
+    const f = fakeFetch(() => json({ ok: true, data: { fresh: true }, changes: [] }));
+    const b = createWebBridge({
+      fetch: f.fn,
+      EventSource: FakeES as unknown as typeof EventSource,
+      boot: { get_preferences: prefs },
+    });
+    b.on('db:changed', () => {});
+    FakeES.instances[0]!.onmessage?.({
+      data: JSON.stringify({ name: 'db:changed', payload: { entities: ['preferences'] } }),
+    } as MessageEvent<string>);
+    expect(await b.run('get_preferences', {})).toMatchObject({ data: { fresh: true } });
+  });
+
+  it('reads boot results from the sign-in hand-over first, else from the app shell meta tag', () => {
+    window.__fosBoot = { get_preferences: prefs };
+    expect(readBoot(window)).toEqual({ get_preferences: prefs });
+    expect(window.__fosBoot).toBeUndefined();
+    const meta = document.createElement('meta');
+    meta.name = 'fos-boot';
+    meta.content = JSON.stringify({ get_preferences: prefs });
+    document.head.appendChild(meta);
+    expect(readBoot(window)).toEqual({ get_preferences: prefs });
+    meta.content = '{broken';
+    expect(readBoot(window)).toEqual({});
+    meta.remove();
+    expect(readBoot(window)).toEqual({});
   });
 });
 
@@ -157,6 +204,141 @@ describe('web bridge: live events', () => {
     await vi.waitFor(() => expect(timers).toHaveLength(1));
     expect(timers[0]![1]).toBe(1000);
     timers[0]![0]();
+    expect(FakeES.instances).toHaveLength(3);
+  });
+
+  /** timers the test fires by hand */
+  function fakeTimers() {
+    const pending = new Map<number, { fn: () => void; ms: number }>();
+    let next = 1;
+    return {
+      setTimeout: (fn: () => void, ms: number) => {
+        pending.set(next, { fn, ms });
+        return next++;
+      },
+      clearTimeout: (h: unknown) => void pending.delete(h as number),
+      delays: () => [...pending.values()].map((t) => t.ms),
+      fire() {
+        const [id, t] = [...pending.entries()][0]!;
+        pending.delete(id);
+        t.fn();
+      },
+    };
+  }
+
+  it('connection: a refused stream → offline with backoff (1 s, 2 s, 4 s … 30 s); back → online + refresh', async () => {
+    const t = fakeTimers();
+    const states: string[] = [];
+    const resync = vi.fn();
+    const b = createWebBridge({
+      fetch: fakeFetch(() => new Response('<html>530</html>', { status: 530 })).fn,
+      EventSource: FakeES as unknown as typeof EventSource,
+      onConnection: (s) => states.push(s),
+      onResync: resync,
+      setTimeout: t.setTimeout,
+      clearTimeout: t.clearTimeout,
+    });
+    b.on('db:changed', () => {});
+    FakeES.instances[0]!.fire('ready');
+    const fail = async (i: number) => {
+      const es = FakeES.instances[i]!;
+      es.readyState = 2;
+      es.onerror!();
+      await vi.waitFor(() => expect(t.delays()).toHaveLength(1));
+    };
+    await fail(0);
+    expect(states).toEqual(['connecting', 'online', 'reconnecting', 'offline']);
+    const seen: number[] = [];
+    for (let i = 1; i <= 7; i++) {
+      seen.push(t.delays()[0]!);
+      t.fire();
+      expect(FakeES.instances).toHaveLength(i + 1);
+      await fail(i);
+    }
+    expect(seen).toEqual([1000, 2000, 4000, 8000, 16000, 30000, 30000]);
+    expect(b.connection()).toBe('offline');
+    t.fire();
+    FakeES.instances.at(-1)!.fire('ready');
+    expect(b.connection()).toBe('online');
+    expect(resync).toHaveBeenCalledTimes(1);
+    // backoff starts over after a good connection
+    await fail(FakeES.instances.length - 1);
+    expect(t.delays()).toEqual([1000]);
+  });
+
+  it('connection: a second failure before the stream is back means offline (browser-driven retries)', () => {
+    const states: string[] = [];
+    const b = createWebBridge({
+      EventSource: FakeES as unknown as typeof EventSource,
+      onConnection: (s) => states.push(s),
+    });
+    b.on('db:changed', () => {});
+    const es = FakeES.instances[0]!;
+    es.fire('ready');
+    es.onerror!();
+    es.onerror!();
+    expect(states).toEqual(['connecting', 'online', 'reconnecting', 'offline']);
+    es.fire('ready');
+    expect(b.connection()).toBe('online');
+  });
+
+  it('reconnectNow: retries at once (cancelling the backoff); `fresh` replaces a live stream and refreshes', async () => {
+    const t = fakeTimers();
+    const resync = vi.fn();
+    const b = createWebBridge({
+      fetch: fakeFetch(() => json({ signedIn: true })).fn,
+      EventSource: FakeES as unknown as typeof EventSource,
+      onResync: resync,
+      setTimeout: t.setTimeout,
+      clearTimeout: t.clearTimeout,
+    });
+    b.on('db:changed', () => {});
+    const first = FakeES.instances[0]!;
+    first.fire('ready');
+    b.reconnectNow(); // online already: nothing to do
+    expect(FakeES.instances).toHaveLength(1);
+    b.reconnectNow({ fresh: true }); // back from the background
+    expect(first.readyState).toBe(2);
+    expect(FakeES.instances).toHaveLength(2);
+    expect(b.connection()).toBe('reconnecting');
+    first.fire('ready'); // the old stream is ignored
+    expect(resync).not.toHaveBeenCalled();
+    FakeES.instances[1]!.fire('ready');
+    expect(resync).toHaveBeenCalledTimes(1);
+
+    const es = FakeES.instances[1]!;
+    es.readyState = 2;
+    es.onerror!();
+    await vi.waitFor(() => expect(t.delays()).toEqual([1000]));
+    b.reconnectNow(); // Retry button / `online` event
+    expect(t.delays()).toEqual([]);
+    expect(FakeES.instances).toHaveLength(3);
+    expect(b.connection()).toBe('offline'); // stays "offline" until the stream is actually back
+    FakeES.instances[2]!.fire('ready');
+    expect(b.connection()).toBe('online');
+  });
+
+  it('a request that cannot reach the Mac re-checks the stream; the device going offline stops it', async () => {
+    const t = fakeTimers();
+    const b = createWebBridge({
+      fetch: fakeFetch(() => new Response('bad gateway', { status: 502 })).fn,
+      EventSource: FakeES as unknown as typeof EventSource,
+      setTimeout: t.setTimeout,
+      clearTimeout: t.clearTimeout,
+    });
+    b.on('db:changed', () => {});
+    FakeES.instances[0]!.fire('ready');
+    expect(await b.run('list_tasks', {})).toMatchObject({ ok: false, error: { code: 'unavailable' } });
+    expect(FakeES.instances).toHaveLength(2);
+    expect(b.connection()).toBe('reconnecting');
+    await b.run('list_tasks', {});
+    expect(b.connection()).toBe('offline');
+
+    b.setOffline();
+    expect(FakeES.instances[1]!.readyState).toBe(2);
+    expect(b.connection()).toBe('offline');
+    expect(t.delays()).toEqual([1000]); // a slow retry in case `online` never fires
+    b.reconnectNow();
     expect(FakeES.instances).toHaveLength(3);
   });
 

@@ -97,6 +97,8 @@ export interface WebControllerOptions {
   now?: () => Date;
   notify?: (title: string, body: string) => void;
   logger?: { warn(m: string, meta?: unknown): void; error(m: string, meta?: unknown): void };
+  /** tests: /api/run keep-alive interval (default 15 s) */
+  keepAliveMs?: number;
 }
 
 /** RP ID for a request host: the configured web hostname when the host is it (or below it), else the host. */
@@ -137,6 +139,7 @@ export function createWebController(o: WebControllerOptions): WebController {
     onChange: changed,
     ...(o.notify ? { notify: o.notify } : {}),
     now: () => now().getTime(),
+    ...(o.keepAliveMs ? { keepAliveMs: o.keepAliveMs } : {}),
   });
 
   const remoteHook: RemoteHttpHook = async (req, res, ctx) => {

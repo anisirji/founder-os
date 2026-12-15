@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" class="dark" data-platform="web">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0E0D0C" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Founder OS</title>
+    <!-- shown by the service worker (sw.js) when the Mac or the tunnel can't be reached; no app data here -->
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: #0e0d0c;
+        color: #ece8e3;
+        font:
+          15px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        -webkit-tap-highlight-color: transparent;
+        overscroll-behavior: none;
+      }
+      main {
+        box-sizing: border-box;
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+        text-align: center;
+      }
+      img {
+        width: 64px;
+        height: 64px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 19px;
+        font-weight: 600;
+      }
+      p {
+        margin: 0;
+        max-width: 320px;
+        color: #a39d96;
+      }
+      button {
+        margin-top: 6px;
+        padding: 10px 22px;
+        border: 1px solid #3a3531;
+        border-radius: 999px;
+        background: #1c1a18;
+        color: inherit;
+        font: inherit;
+        font-weight: 500;
+        -webkit-user-select: none;
+        user-select: none;
+        touch-action: manipulation;
+      }
+      #status {
+        min-height: 1.45em;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main data-testid="web-offline-page">
+      <img src="/pwa/icon-192.png" alt="" />
+      <h1>Your Mac is offline or asleep</h1>
+      <p>Founder OS runs on your Mac. It opens here as soon as the Mac is back.</p>
+      <p id="status" role="status" aria-live="polite">Retrying…</p>
+      <button type="button" id="retry">Retry now</button>
+    </main>
+    <script src="/offline.js"></script>
+  </body>
+</html>

@@ -159,6 +159,7 @@ test('start the timer from the task → answer the check-in → the Timeline rec
   // The renderer's "today" is the real date; step the day view to the frozen test day.
   await page.getByTestId('nav-timeline').click();
   await page.getByTestId('timeline-view-day').click();
+  await expect(page.locator('[data-testid="timeline-day"]')).toHaveCount(1);
   const lane = page.locator(`[data-testid="timeline-day"][data-date="${DAY}"]`);
   const real = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
   const diff = Math.round((Date.parse(real) - Date.parse(DAY)) / 86_400_000);

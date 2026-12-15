@@ -19,6 +19,23 @@ export class AuthError extends Error {
   }
 }
 
+/**
+ * The status the Mac inlined into the page (`<meta name="fos-auth">`, src/core/web/pages.ts), so the right form shows
+ * without a round trip; null when missing or malformed (then ask `GET /auth/status`).
+ */
+export function inlineStatus(doc: Document = document): AuthStatus | null {
+  const raw = doc.querySelector<HTMLMetaElement>('meta[name="fos-auth"]')?.content;
+  if (!raw) return null;
+  try {
+    const s = JSON.parse(raw) as AuthStatus;
+    return typeof s === 'object' && s && typeof s.signedIn === 'boolean' && typeof s.passkeys === 'number'
+      ? s
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function authStatus(): Promise<AuthStatus> {
   const r = await fetch('/auth/status', { credentials: 'same-origin' });
   if (!r.ok) throw new AuthError(await errorText(r));

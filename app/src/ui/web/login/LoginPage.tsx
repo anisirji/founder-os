@@ -9,7 +9,7 @@ import {
 } from '@simplewebauthn/browser';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
-import { authPost, authStatus, guessDeviceName, AuthError, type AuthStatus } from './api';
+import { authPost, authStatus, guessDeviceName, inlineStatus, AuthError, type AuthStatus } from './api';
 
 const PASSWORD_MIN = 4;
 
@@ -20,33 +20,43 @@ const PASSWORD_MIN = 4;
  *   that is already signed in), then a new passkey for this device — or, on a device that cannot make passkeys,
  *   "Use a password instead": the same code plus a short password remembers this browser;
  * - a remembered browser coming back: its password (5 wrong tries → it must be paired again).
+ * The status usually comes inlined in the page (no round trip); `onSignedIn` gets the sign-in response's boot data.
  */
-export function LoginPage() {
-  const [status, setStatus] = useState<AuthStatus | null>(null);
+export function LoginPage({
+  onSignedIn = () => window.location.replace('/'),
+}: {
+  onSignedIn?: (boot: unknown) => void | Promise<void>;
+}) {
+  const supported = browserSupportsWebAuthn();
+  const [initial] = useState(inlineStatus);
+  const [status, setStatus] = useState<AuthStatus | null>(initial);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'login' | 'pair' | 'trust' | 'unlock' | null>(null);
-  const [mode, setMode] = useState<'login' | 'pair' | 'unlock'>('login');
+  const [mode, setMode] = useState<'login' | 'pair' | 'unlock'>(() =>
+    initial ? modeFor(initial, supported) : 'login',
+  );
   const [code, setCode] = useState('');
   const [deviceName, setDeviceName] = useState(guessDeviceName);
   const [grant, setGrant] = useState<string | null>(null);
-  const supported = browserSupportsWebAuthn();
   /** pairing without a passkey: choose this browser's password */
   const [noPasskey, setNoPasskey] = useState(!supported);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
 
   useEffect(() => {
+    if (initial?.signedIn) return window.location.replace('/');
+    if (initial) return;
     authStatus()
       .then((s) => {
         if (s.signedIn) return window.location.replace('/');
         setStatus(s);
-        if (s.browser) setMode('unlock');
-        else if (!s.passkeys || !browserSupportsWebAuthn()) setMode('pair');
+        setMode(modeFor(s, browserSupportsWebAuthn()));
       })
       .catch((e: Error) => setError(e.message));
-  }, []);
+  }, [initial]);
 
-  const done = () => window.location.replace('/');
+  /** signed in: the session cookie is set; start the app (keeps the button busy until it takes over) */
+  const done = (r: { boot?: unknown }) => onSignedIn(r.boot);
 
   async function signIn() {
     setError(null);
@@ -57,8 +67,7 @@ export function LoginPage() {
         {},
       );
       const response = await startAuthentication({ optionsJSON: o.options });
-      await authPost('/auth/passkey/login/verify', { ceremonyId: o.ceremonyId, response });
-      done();
+      await done(await authPost('/auth/passkey/login/verify', { ceremonyId: o.ceremonyId, response }));
     } catch (e) {
       setError(friendly(e));
     } finally {
@@ -77,12 +86,13 @@ export function LoginPage() {
       }>('/auth/passkey/register/options', grant ? { grant, deviceName } : { code, deviceName });
       if (o.grant) setGrant(o.grant);
       const response = await startRegistration({ optionsJSON: o.options });
-      await authPost('/auth/passkey/register/verify', {
-        ceremonyId: o.ceremonyId,
-        grant: o.grant ?? grant,
-        response,
-      });
-      done();
+      await done(
+        await authPost('/auth/passkey/register/verify', {
+          ceremonyId: o.ceremonyId,
+          grant: o.grant ?? grant,
+          response,
+        }),
+      );
     } catch (err) {
       if (err instanceof AuthError && err.reason) setGrant(null);
       setError(friendly(err));
@@ -96,11 +106,12 @@ export function LoginPage() {
     if (password !== confirm) return setError('The two passwords do not match.');
     setBusy('trust');
     try {
-      await authPost(
-        '/auth/device/trust',
-        grant ? { grant, deviceName, password } : { code, deviceName, password },
+      await done(
+        await authPost(
+          '/auth/device/trust',
+          grant ? { grant, deviceName, password } : { code, deviceName, password },
+        ),
       );
-      done();
     } catch (err) {
       if (err instanceof AuthError && err.reason) setGrant(null);
       setError(friendly(err));
@@ -114,8 +125,7 @@ export function LoginPage() {
     setError(null);
     setBusy('unlock');
     try {
-      await authPost('/auth/device/unlock', { password });
-      done();
+      await done(await authPost('/auth/device/unlock', { password }));
     } catch (err) {
       setPassword('');
       if (err instanceof AuthError && (err.reason === 'locked' || err.reason === 'not_remembered')) {
@@ -149,7 +159,7 @@ export function LoginPage() {
   const passwordReady = password.length >= PASSWORD_MIN && confirm.length >= PASSWORD_MIN;
 
   return (
-    <main className="flex min-h-full items-center justify-center bg-background p-4 text-foreground">
+    <main className="flex min-h-full items-center justify-center bg-background p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground">
       <div className="w-full max-w-[400px] rounded-2xl border bg-card p-6 shadow-sm" data-testid="web-login">
         <div className="mb-5 flex items-center gap-3">
           <img src="./pwa/icon-192.png" alt="" className="size-10" />
@@ -367,6 +377,12 @@ export function LoginPage() {
       </div>
     </main>
   );
+}
+
+/** The form for a sign-in status: password for a remembered browser, pairing when no passkey can be used. */
+function modeFor(s: AuthStatus, supported: boolean): 'login' | 'pair' | 'unlock' {
+  if (s.browser) return 'unlock';
+  return !s.passkeys || !supported ? 'pair' : 'login';
 }
 
 function friendly(e: unknown): string {

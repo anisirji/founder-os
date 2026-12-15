@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, request, type ClientRequest, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { webAudit, webPasskeys } from '@core/db/tables/web';
 import { OAuthService } from '@core/mcp/remote/oauth';
@@ -19,6 +20,7 @@ interface Res {
   status: number;
   headers: Record<string, string | string[] | undefined>;
   body: string;
+  raw: Buffer;
 }
 
 /** HTTP to 127.0.0.1:<port> with an explicit Host header (no DNS, no cookie jar). */
@@ -42,9 +44,12 @@ function http(
         },
       },
       (resp) => {
-        let b = '';
-        resp.on('data', (c: Buffer) => (b += c.toString()));
-        resp.on('end', () => resolve({ status: resp.statusCode ?? 0, headers: resp.headers, body: b }));
+        const chunks: Buffer[] = [];
+        resp.on('data', (c: Buffer) => chunks.push(c));
+        resp.on('end', () => {
+          const raw = Buffer.concat(chunks);
+          resolve({ status: resp.statusCode ?? 0, headers: resp.headers, body: raw.toString(), raw });
+        });
       },
     );
     r.on('error', reject);
@@ -65,10 +70,26 @@ beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'fos-web-'));
   const renderer = join(dir, 'renderer');
   mkdirSync(join(renderer, 'assets'), { recursive: true });
-  writeFileSync(join(renderer, 'index.html'), '<!doctype html><title>app</title>');
-  writeFileSync(join(renderer, 'weblogin.html'), '<!doctype html><title>login</title>');
+  writeFileSync(
+    join(renderer, 'index.html'),
+    '<!doctype html><html><head><title>app</title>' +
+      '<script type="module" crossorigin src="./assets/app.js"></script>' +
+      '<link rel="modulepreload" crossorigin href="./assets/shared.js">' +
+      '<link rel="stylesheet" crossorigin href="./assets/app.css"></head><body></body></html>',
+  );
+  writeFileSync(
+    join(renderer, 'weblogin.html'),
+    '<!doctype html><html><head><title>login</title>' +
+      '<link rel="modulepreload" crossorigin href="./assets/shared.js"></head><body></body></html>',
+  );
   writeFileSync(join(renderer, 'recorder.html'), '<!doctype html><title>recorder</title>');
   writeFileSync(join(renderer, 'assets', 'app.js'), 'console.log(1)');
+  writeFileSync(
+    join(renderer, 'assets', 'big.js'),
+    `export const x = ${JSON.stringify('founder os '.repeat(500))};`,
+  );
+  mkdirSync(join(renderer, 'pwa'));
+  writeFileSync(join(renderer, 'pwa', 'icon-192.png'), 'png');
   mkdirSync(join(dir, 'data', 'exports'), { recursive: true });
   writeFileSync(join(dir, 'data', 'exports', 'x.anios.json'), '{"a":1}');
   writeFileSync(join(dir, 'data', 'ani.db'), 'secret db');
@@ -112,6 +133,29 @@ const cookieOf = (r: Res) => {
 };
 const cookieHeader = (setCookie: string) => setCookie.split(';')[0]!;
 
+/** JSON inlined into a page as `<meta name="…" content="…">` (HTML-unescaped), or undefined. */
+function inlined(html: string, name: string): unknown {
+  const m = new RegExp(`<meta name="${name}" content="([^"]*)"`).exec(html);
+  if (!m) return undefined;
+  const text = m[1]!.replace(
+    /&(amp|lt|gt|quot|#39);/g,
+    (_, e: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[e]!,
+  );
+  return JSON.parse(text);
+}
+
+/** The sign-in page, served in place (no redirect round trip). */
+function expectSignInPage(r: Res) {
+  expect(r.status).toBe(200);
+  expect(r.headers.location).toBeUndefined();
+  expect(r.headers['cache-control']).toBe('no-store');
+  expect(r.body).toContain('<title>login</title>');
+  return inlined(r.body, 'fos-auth') as Record<string, unknown>;
+}
+
+/** `boot` of each sign-in response (the sign-in page starts the app in place with it) */
+const boots: unknown[] = [];
+
 async function pairAndRegister(auth: SoftAuthenticator, deviceName = 'Test phone') {
   const { code } = expectOk(await env.bus.runRaw('create_web_pairing_code', {}, { actor: 'user' })) as {
     code: string;
@@ -127,15 +171,26 @@ async function pairAndRegister(auth: SoftAuthenticator, deviceName = 'Test phone
     body: { ceremonyId: o.ceremonyId, grant: o.grant, response: auth.register(o.options, origin) },
   });
   expect(ver.status, ver.body).toBe(200);
+  boots.push((JSON.parse(ver.body) as { boot?: unknown }).boot);
   return cookieOf(ver);
 }
 
 describe('web server (local listener)', () => {
   it('pairs, registers a passkey, runs commands, streams events, logs out and signs in again', async () => {
-    // signed out: app → login, API → 401
-    expect((await http(port, 'GET', '/')).headers.location).toBe('/login');
+    // signed out: the app's address shows the sign-in page in place, status inlined; API → 401
+    expect(expectSignInPage(await http(port, 'GET', '/'))).toEqual({
+      signedIn: false,
+      passkeys: 0,
+      rpId: 'localhost',
+      accessEmail: null,
+      browser: null,
+    });
     const login = await http(port, 'GET', '/login');
-    expect(login.status).toBe(200);
+    expectSignInPage(login);
+    // the app's bundles ride along as inert hints (not the ones the sign-in page loads itself)
+    expect(login.body).toContain('<link rel="fos-app" href="./assets/app.js" data-fos-app="entry" />');
+    expect(login.body).toContain('<link rel="fos-app" href="./assets/app.css" data-fos-app="style" />');
+    expect(login.body).not.toContain('rel="fos-app" href="./assets/shared.js"');
     expect(login.headers['content-security-policy']).toContain("default-src 'self'");
     expect(login.headers['x-frame-options']).toBe('DENY');
     expect(
@@ -160,6 +215,7 @@ describe('web server (local listener)', () => {
 
     const auth = new SoftAuthenticator();
     const set = await pairAndRegister(auth);
+    expect(boots.at(-1)).toMatchObject({ get_preferences: { ok: true } });
     expect(set).toMatch(
       /^__Host-fos_session=[\w-]+; Path=\/; Max-Age=43\d{3}; HttpOnly; Secure; SameSite=Strict$/,
     );
@@ -174,13 +230,23 @@ describe('web server (local listener)', () => {
     // the app itself, static assets, and nothing else
     const app = await http(port, 'GET', '/', { headers: { cookie } });
     expect(app.status).toBe(200);
+    expect(app.headers['cache-control']).toBe('no-store');
     expect(app.body).toContain('<title>app</title>');
+    // the first screen's preferences come inlined (no get_preferences round trip)
+    const boot = inlined(app.body, 'fos-boot') as Record<
+      string,
+      { ok: boolean; data: Record<string, unknown> }
+    >;
+    expect(boot.get_preferences!.ok).toBe(true);
+    expect(boot.get_preferences!.data).toHaveProperty('web');
+    expect(Object.keys(boot)).toEqual(['get_preferences']);
     expect((await http(port, 'GET', '/login', { headers: { cookie } })).headers.location).toBe('/');
     const asset = await http(port, 'GET', '/assets/app.js');
     expect(asset.headers['cache-control']).toContain('immutable');
     expect((await http(port, 'GET', '/recorder.html', { headers: { cookie } })).status).toBe(404);
-    expect((await http(port, 'GET', '/assets/../index.html')).status).not.toBe(200);
-    expect((await http(port, 'GET', '/assets/%2e%2e/index.html')).status).not.toBe(200);
+    // dot segments normalize to /index.html: without a session that is the sign-in page, never the app
+    for (const p of ['/assets/../index.html', '/assets/%2e%2e/index.html'])
+      expect((await http(port, 'GET', p)).body).not.toContain('<title>app</title>');
     expect((await http(port, 'GET', '/assets/..%2f..%2fweblogin.html')).status).toBe(404);
 
     // live events over SSE
@@ -308,7 +374,9 @@ describe('web server (local listener)', () => {
 
     // removing the passkey in Settings signs the device out
     expectOk(await env.bus.runRaw('revoke_web_passkey', { id: status.passkeys[0]!.id }, { actor: 'user' }));
-    expect((await http(port, 'GET', '/', { headers: { cookie: cookie2 } })).headers.location).toBe('/login');
+    expect(expectSignInPage(await http(port, 'GET', '/', { headers: { cookie: cookie2 } }))).toMatchObject({
+      signedIn: false,
+    });
     const events2 = env.db
       .select()
       .from(webAudit)
@@ -317,6 +385,41 @@ describe('web server (local listener)', () => {
     expect(events2).toEqual(
       expect.arrayContaining(['pair_code', 'register', 'login', 'logout', 'denied', 'passkey_revoked']),
     );
+  });
+
+  it('sends bundles compressed and caches public files outside /assets for a day (HTML never)', async () => {
+    const big = await http(port, 'GET', '/assets/big.js');
+    const plain = big.body;
+    expect(big.headers['content-encoding']).toBeUndefined();
+    expect(big.headers.vary).toBe('accept-encoding');
+    const br = await http(port, 'GET', '/assets/big.js', {
+      headers: { 'accept-encoding': 'gzip, deflate, br' },
+    });
+    expect(br.headers['content-encoding']).toBe('br');
+    expect(br.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    expect(Number(br.headers['content-length'])).toBe(br.raw.length);
+    expect(br.raw.length).toBeLessThan(plain.length / 10);
+    expect(brotliDecompressSync(br.raw).toString()).toBe(plain);
+    // second request comes from the in-memory copy, same bytes
+    const br2 = await http(port, 'GET', '/assets/big.js', { headers: { 'accept-encoding': 'br' } });
+    expect(br2.raw.equals(br.raw)).toBe(true);
+    const gz = await http(port, 'GET', '/assets/big.js', { headers: { 'accept-encoding': 'gzip' } });
+    expect(gz.headers['content-encoding']).toBe('gzip');
+    expect(gunzipSync(gz.raw).toString()).toBe(plain);
+    const refused = await http(port, 'GET', '/assets/big.js', {
+      headers: { 'accept-encoding': 'br;q=0, gzip;q=0' },
+    });
+    expect(refused.headers['content-encoding']).toBeUndefined();
+    const head = await http(port, 'HEAD', '/assets/big.js', { headers: { 'accept-encoding': 'br' } });
+    expect(head.headers['content-length']).toBe(br.headers['content-length']);
+    expect(head.raw.length).toBe(0);
+    // tiny files and images go out as they are
+    const tiny = await http(port, 'GET', '/assets/app.js', { headers: { 'accept-encoding': 'br' } });
+    expect(tiny.headers['content-encoding']).toBeUndefined();
+    const icon = await http(port, 'GET', '/pwa/icon-192.png', { headers: { 'accept-encoding': 'br' } });
+    expect(icon.headers['content-encoding']).toBeUndefined();
+    expect(icon.headers['cache-control']).toBe('public, max-age=86400');
+    expect((await http(port, 'GET', '/login')).headers['cache-control']).toBe('no-store');
   });
 
   it('redirects 127.0.0.1 to localhost and refuses other Host headers', async () => {
@@ -374,7 +477,12 @@ describe('web server (local listener)', () => {
 
     // session gone: the device cookie alone does NOT sign in…
     const deviceOnly = { cookie: cookieHeader(device) };
-    expect((await http(port, 'GET', '/', { headers: deviceOnly })).status).toBe(302);
+    const page = expectSignInPage(await http(port, 'GET', '/', { headers: deviceOnly }));
+    expect(page).toMatchObject({ signedIn: false, browser: { deviceName: 'Old laptop' } });
+    expect(await http(port, 'GET', '/', { headers: deviceOnly })).not.toHaveProperty(
+      'body',
+      expect.stringContaining('fos-boot'),
+    );
     expect(
       (
         await http(port, 'POST', '/api/run', {
@@ -614,7 +722,7 @@ describe('web version on the real remote MCP listener', () => {
       // the controller installed its hook on sync() (web enabled in beforeEach)
       const get = (path: string, host = 'os.example.com') =>
         http(remote.port, 'GET', path, { headers: { host } });
-      expect((await get('/')).headers.location).toBe('/login');
+      expect(expectSignInPage(await get('/'))).toMatchObject({ rpId: 'os.example.com' });
       expect((await get('/login')).status).toBe(200);
       expect(JSON.parse((await get('/auth/status')).body)).toMatchObject({ rpId: 'os.example.com' });
       const mcp = await http(remote.port, 'POST', '/mcp', { headers: { host: 'os.example.com' }, body: {} });

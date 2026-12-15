@@ -3,7 +3,7 @@
  * - the remote listener (Cloudflare tunnel → 127.0.0.1:7458, `https://os.example.com`) through the remote hook, and
  * - the optional local listener (`http://localhost:<port>`, off by default).
  *
- * Routes: `/` app (passkey session required, else → `/login`), `/login`, static assets, `/healthz`,
+ * Routes: `/` app (passkey session required, else the sign-in page in place), `/login`, static assets, `/healthz`,
  * `/auth/*` (passkey sign-in, pairing, remembered browsers without a passkey, logout; rate limited), `/api/run` (POST {name,input} → CommandResult, actor
  * `user`), `/api/events` (SSE), `/api/file` (download an export/backup). MCP, OAuth and `/.well-known/*` paths are
  * never handled here (they keep their own auth) — the handler returns false and the MCP listener answers them.
@@ -11,11 +11,15 @@
  * Lock 1 (Cloudflare Access) is checked for every non-exempt request that comes through the tunnel when
  * configured; lock 2 (passkey session) for the app and the API. `/api/*` and POST `/auth/*` need the CSRF header
  * and a same-origin request.
+ *
+ * Over the tunnel every request that reaches the Mac costs a long round trip, so the HTML pages inline what they
+ * would fetch next (sign-in status, the app's first preferences; see ./pages.ts) and bundles go out compressed.
  */
 import { randomBytes } from 'node:crypto';
 import { existsSync, realpathSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { basename, isAbsolute, join, relative } from 'node:path';
+import type { CommandResult } from '@shared/result';
 import type { CommandBus } from '../bus/bus';
 import { HttpError, readJsonBody } from '../mcp/server';
 import { RateLimiter, type RateRule } from '../mcp/remote/rateLimit';
@@ -24,12 +28,13 @@ import type { WebAuditLog } from './audit';
 import { runInWebContext } from './context';
 import { parseCookies, serializeCookie } from './cookies';
 import { checkCsrf, checkSameOrigin } from './csrf';
+import { createWebPages, type WebAuthStatus } from './pages';
 import type { PairingCodes, PairingSource } from './pairing';
 import { DEVICE_IDLE_MS, PASSWORD_MAX, PASSWORD_MIN, PasskeyError, type PasskeyService } from './passkeys';
 import { webBlockReason } from './policy';
 import { SESSION_COOKIE, type WebSessionStore } from './sessions';
 import type { EventStreams } from './sse';
-import { resolveStatic, securityHeaders, sendStatic } from './static';
+import { resolveStatic, securityHeaders, sendHtml, sendStatic } from './static';
 import { decodeWire, encodeWire, WireError } from './wire';
 import type { WebPasskeyRow, WebSessionRow } from '../db/tables/web';
 
@@ -64,6 +69,8 @@ export interface WebHandlerDeps {
   now?: () => number;
   rateRules?: Record<string, RateRule>;
   maxBodyBytes?: number;
+  /** /api/run: send headers and a keep-alive space after this long without a result (default 15 s) */
+  keepAliveMs?: number;
 }
 
 export const DEFAULT_WEB_RATE_RULES: Record<string, RateRule> = {
@@ -91,6 +98,8 @@ export function isExemptPath(path: string): boolean {
 }
 
 const GRANT_TTL_MS = 10 * 60_000;
+/** read-only commands the app runs before its first screen: inlined into the app shell and sign-in responses */
+export const BOOT_COMMANDS = ['get_preferences'] as const;
 /** remembered browser (no passkey): HttpOnly secret that mints a new session when the old one ends */
 export const DEVICE_COOKIE = '__Host-fos_device';
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -102,8 +111,10 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
   const now = d.now ?? Date.now;
   const limiter = new RateLimiter(d.rateRules ?? DEFAULT_WEB_RATE_RULES, now);
   const maxBody = d.maxBodyBytes ?? 64 * 1024 * 1024;
+  const keepAliveMs = d.keepAliveMs ?? 15_000;
   /** pairing grants: a consumed code lets that browser retry the passkey prompt for 10 minutes */
   const grants = new Map<string, { via: PairingSource; expiresAt: number }>();
+  const pages = createWebPages(d.rendererDir);
 
   function json(
     res: ServerResponse,
@@ -189,6 +200,38 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
     return null;
   }
 
+  function authStatus(
+    site: WebSite,
+    session: WebSessionRow | null,
+    accessEmail: string | null,
+    browser: WebPasskeyRow | null,
+  ): WebAuthStatus {
+    return {
+      signedIn: !!session,
+      passkeys: d.passkeys.listPasskeys(site.rpId).length,
+      rpId: site.rpId,
+      accessEmail,
+      browser: browser ? { deviceName: browser.deviceName } : null,
+    };
+  }
+
+  /** Results of BOOT_COMMANDS for this session (same policy as /api/run; reads only, never audited). */
+  async function bootData(session: WebSessionRow): Promise<Record<string, unknown>> {
+    const out: Record<string, unknown> = {};
+    for (const name of BOOT_COMMANDS) {
+      if (d.bus.get(name)?.mutates || webBlockReason(name, {})) continue;
+      try {
+        const r = await runInWebContext({ sessionId: session.id, passkeyId: session.passkeyId }, () =>
+          d.bus.runRaw(name, {}, { actor: 'user' }),
+        );
+        if (r.ok) out[name] = encodeWire(r);
+      } catch {
+        /* the app asks for it itself */
+      }
+    }
+    return out;
+  }
+
   async function startSession(
     req: IncomingMessage,
     res: ServerResponse,
@@ -206,11 +249,13 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
       ip,
       accessEmail,
     });
+    // the sign-in page starts the app in place (src/ui/web/login/enter.ts) with this instead of reloading
+    const boot = await bootData(row);
     json(
       res,
       site,
       200,
-      { ok: true, ...extra },
+      { ok: true, ...extra, boot },
       { 'set-cookie': [sessionCookie(token, d.sessions.cookieMaxAge(row)), ...moreCookies] },
     );
     d.onChange?.();
@@ -280,14 +325,7 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
     const method = req.method ?? 'GET';
     if (path === '/auth/status') {
       if (method !== 'GET') return json(res, site, 405, { error: 'Method not allowed' });
-      return json(res, site, 200, {
-        signedIn: !!session,
-        passkeys: d.passkeys.listPasskeys(site.rpId).length,
-        rpId: site.rpId,
-        accessEmail,
-        /** this browser is remembered (no passkey): ask for its password */
-        browser: browser ? { deviceName: browser.deviceName } : null,
-      });
+      return json(res, site, 200, authStatus(site, session, accessEmail, browser));
     }
     if (method !== 'POST') return json(res, site, 405, { error: 'Method not allowed' });
     const csrf = checkCsrf(req, site.origin);
@@ -632,9 +670,38 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
       return json(res, site, 200, { ok: false, error: { code: 'forbidden', message: blocked } });
     }
     const mutates = !!d.bus.get(name)?.mutates;
-    const result = await runInWebContext({ sessionId: session.id, passkeyId: session.passkeyId }, () =>
-      d.bus.runRaw(name, input, { actor: 'user' }),
-    );
+    const cookie = sessionCookie(token, d.sessions.cookieMaxAge(session));
+    // A long command (a chat turn with tools) would hit Cloudflare's ~100 s origin timeout (524): after a while
+    // without a result, send 200 + JSON headers and a space every so often; JSON.parse skips the leading whitespace.
+    // From then on every outcome is a 200 result envelope (the status can no longer change).
+    let early = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const keepAlive = () => {
+      if (res.destroyed) return;
+      if (!early) {
+        early = true;
+        res.writeHead(200, {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'no-store',
+          ...securityHeaders(site.secure),
+          'set-cookie': cookie,
+        });
+      }
+      res.write(' ');
+      timer = setTimeout(keepAlive, keepAliveMs);
+    };
+    timer = setTimeout(keepAlive, keepAliveMs);
+    let result: CommandResult<unknown>;
+    try {
+      result = await runInWebContext({ sessionId: session.id, passkeyId: session.passkeyId }, () =>
+        d.bus.runRaw(name, input, { actor: 'user' }),
+      );
+    } catch (e) {
+      if (!early) throw e;
+      result = { ok: false, error: { code: 'internal', message: 'Internal server error' } };
+    } finally {
+      clearTimeout(timer);
+    }
     if (mutates || !result.ok)
       d.audit.write({
         event: 'command',
@@ -647,9 +714,8 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
         ip,
         email: accessEmail,
       });
-    return json(res, site, 200, encodeWire(result), {
-      'set-cookie': sessionCookie(token, d.sessions.cookieMaxAge(session)),
-    });
+    if (early) return void res.end(JSON.stringify(encodeWire(result)));
+    return json(res, site, 200, encodeWire(result), { 'set-cookie': cookie });
   }
 
   return async function handle(req, res, site) {
@@ -705,38 +771,45 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
       json(res, site, 405, { error: 'Method not allowed' });
       return true;
     }
-    if (path === '/' || path === '/index.html') {
-      if (!session) {
-        redirect(res, site, '/login');
-        return true;
-      }
-      const file = resolveStatic(d.rendererDir, 'index.html');
-      if (!file) {
+    const isApp = path === '/' || path === '/index.html';
+    if (isApp && session) {
+      const html = pages.app(await bootData(session));
+      if (html === null) {
         json(res, site, 503, { error: 'The web UI is not built' });
         return true;
       }
-      res.setHeader('set-cookie', sessionCookie(token ?? '', d.sessions.cookieMaxAge(session)));
-      sendStatic(res, file, { secure: site.secure, method });
+      sendHtml(res, html, {
+        secure: site.secure,
+        method,
+        headers: { 'set-cookie': sessionCookie(token ?? '', d.sessions.cookieMaxAge(session)) },
+      });
       return true;
     }
-    if (path === '/login') {
-      if (session) {
-        redirect(res, site, '/');
-        return true;
-      }
-      const file = resolveStatic(d.rendererDir, 'weblogin.html');
-      if (!file) {
+    if (path === '/login' && session) {
+      redirect(res, site, '/');
+      return true;
+    }
+    if (isApp || path === '/login') {
+      // signed out: the sign-in page right here (no redirect round trip), with its status inlined
+      const html = pages.login(authStatus(site, session, accessEmail, browser));
+      if (html === null) {
         json(res, site, 503, { error: 'The web UI is not built' });
         return true;
       }
-      sendStatic(res, file, { secure: site.secure, method });
+      sendHtml(res, html, { secure: site.secure, method });
       return true;
     }
-    // static files (bundles, icons, manifest) — never other HTML entries (recorder, …)
-    if (!path.endsWith('.html')) {
+    // static files (bundles, icons, manifest, service worker, offline page) — never other HTML entries (recorder, …)
+    if (!path.endsWith('.html') || path === '/offline.html') {
       const file = resolveStatic(d.rendererDir, path.slice(1));
       if (file) {
-        sendStatic(res, file, { secure: site.secure, method, immutable: path.startsWith('/assets/') });
+        sendStatic(res, file, {
+          secure: site.secure,
+          method,
+          // the service worker script is checked for updates on every visit
+          cache: path.startsWith('/assets/') ? 'immutable' : path === '/sw.js' ? 'no-store' : 'public',
+          acceptEncoding: one(req.headers['accept-encoding']),
+        });
         return true;
       }
     }

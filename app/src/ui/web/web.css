@@ -1,0 +1,28 @@
+/*
+ * Web version on a phone (DECISIONS §34): behave like an installed app, not a web page. Scoped to the browser
+ * (html[data-platform=web]); the desktop app never matches.
+ */
+[data-platform='web'] {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* no double-tap zoom (pinch zoom still works) */
+  touch-action: manipulation;
+  /* no rubber-band bounce or pull-to-refresh of the whole shell; inner scroll areas still scroll */
+  overscroll-behavior: none;
+}
+[data-platform='web'] body {
+  overscroll-behavior: none;
+}
+/* no text-selection or callout flashes on a long press of a control */
+[data-platform='web'] :is(button, [role='button'], [role='tab'], [role='switch'], [role='menuitem'], a) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* iOS zooms into a focused field whose text is under 16px: form text is 16px on touch screens */
+@media (pointer: coarse) {
+  [data-platform='web'] :is(input, textarea, select) {
+    font-size: max(16px, 1em);
+  }
+}
