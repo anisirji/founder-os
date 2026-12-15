@@ -52,25 +52,34 @@ export default function JobsPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-5 px-8 py-7" data-testid="jobs-page" data-view={view}>
-      <div className="flex flex-wrap items-center gap-4">
+    <div
+      className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:gap-5 sm:px-8 sm:py-7"
+      data-testid="jobs-page"
+      data-view={view}
+    >
+      {/* Phone: title + compact add button on one row, the views as a full-width segmented control below. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <h1 className="text-xl font-semibold tracking-tight" data-testid="page-title">
           Jobs
         </h1>
-        <Segmented
-          label="Jobs views"
-          value={view}
-          onChange={(v) => go({ view: v })}
-          testId="jobs-view"
-          options={[
-            { value: 'today', label: 'Today', count: needsYou || undefined },
-            { value: 'applications', label: 'Applications' },
-            { value: 'profile', label: 'Profile & Rules' },
-          ]}
-        />
+        <div className="max-sm:order-last max-sm:w-full">
+          <Segmented
+            label="Jobs views"
+            value={view}
+            onChange={(v) => go({ view: v })}
+            testId="jobs-view"
+            fill
+            options={[
+              { value: 'today', label: 'Today', count: needsYou || undefined },
+              { value: 'applications', label: 'Applications' },
+              { value: 'profile', label: 'Profile & Rules' },
+            ]}
+          />
+        </div>
         <div className="flex-1" />
-        <Button data-testid="job-new" onClick={() => setFormOpen(true)}>
-          <Plus /> Add application
+        <Button data-testid="job-new" onClick={() => setFormOpen(true)} className="max-sm:h-9 max-sm:px-3">
+          <Plus /> <span className="max-sm:hidden">Add application</span>
+          <span className="sm:hidden">Add</span>
         </Button>
       </div>
       {view === 'today' ? <TodayView onOpen={openApp} /> : null}

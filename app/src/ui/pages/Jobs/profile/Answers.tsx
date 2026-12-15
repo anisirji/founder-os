@@ -112,7 +112,7 @@ function AnswerForm({ a, onClose }: { a: Answer | null; onClose: () => void }) {
           data-testid="answer-text"
         />
       </Field>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Category">
           <NativeSelect className="h-9" value={category} onChange={(e) => setCategory(e.target.value)}>
             {CATEGORIES.map((c) => (
@@ -177,8 +177,8 @@ export function Answers() {
         }
       >
         {answers.data?.length ? (
-          <table className="w-full table-fixed text-left text-[13px]">
-            <thead className="border-b text-xs text-muted-foreground">
+          <table className="w-full table-fixed text-left text-[13px] max-sm:block">
+            <thead className="border-b text-xs text-muted-foreground max-sm:hidden">
               <tr>
                 <th className="w-[32%] px-4 py-2 font-medium">Question</th>
                 <th className="px-3 py-2 font-medium">Answer</th>
@@ -186,18 +186,22 @@ export function Answers() {
                 <th className="w-24 px-3 py-2" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border max-sm:block">
               {answers.data.map((a) => (
-                <tr key={a.id} data-testid="answer-row">
-                  <td className="px-4 py-2 align-top">
+                <tr
+                  key={a.id}
+                  data-testid="answer-row"
+                  className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-2 max-sm:gap-y-1.5 max-sm:px-4 max-sm:py-3"
+                >
+                  <td className="px-4 py-2 align-top max-sm:block max-sm:p-0 max-sm:font-medium">
                     <span className="block">{a.question}</span>
                     <span className="text-[11px] text-faint-foreground">{a.category.replace(/_/g, ' ')}</span>
                   </td>
-                  <td className="px-3 py-2 align-top whitespace-pre-wrap">
+                  <td className="px-3 py-2 align-top whitespace-pre-wrap max-sm:col-span-2 max-sm:row-start-2 max-sm:block max-sm:p-0">
                     {a.answer}
                     <span className="block text-[11px] text-faint-foreground">Source: {a.source}</span>
                   </td>
-                  <td className="px-3 py-2 align-top">
+                  <td className="px-3 py-2 align-top max-sm:col-span-2 max-sm:row-start-3 max-sm:block max-sm:p-0 max-sm:text-xs">
                     <span className={stale(a.lastConfirmedAt) ? 'text-warning' : 'text-muted-foreground'}>
                       {a.lastConfirmedAt ? dateLabel(a.lastConfirmedAt, tz) : 'Never'}
                     </span>
@@ -215,7 +219,7 @@ export function Answers() {
                       <BadgeCheck /> Still true
                     </Button>
                   </td>
-                  <td className="px-2 py-2 align-top">
+                  <td className="px-2 py-2 align-top max-sm:col-start-2 max-sm:row-start-1 max-sm:block max-sm:p-0">
                     <div className="flex justify-end gap-1">
                       <Button
                         size="icon-xs"

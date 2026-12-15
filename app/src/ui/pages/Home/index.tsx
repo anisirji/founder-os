@@ -43,7 +43,10 @@ function Greeting() {
       <h1 className="text-[22px] font-semibold tracking-tight max-sm:text-lg" data-testid="page-title">
         {greetingFor(localHour(new Date(), tz), demoUserName() ?? name)}
       </h1>
-      <p className="mt-0.5 truncate text-sm text-muted-foreground" data-testid="home-summary">
+      <p
+        className="mt-0.5 truncate text-sm text-muted-foreground max-sm:line-clamp-2 max-sm:text-[13px] max-sm:whitespace-normal"
+        data-testid="home-summary"
+      >
         {today.data || report.data ? summary : ' '}
       </p>
     </div>
@@ -52,11 +55,11 @@ function Greeting() {
 
 function EmptyHero() {
   return (
-    <div className="flex flex-col gap-2 pt-6">
+    <div className="flex flex-col gap-2 pt-2 sm:pt-6">
       <span className="flex size-10 items-center justify-center rounded-2xl bg-ai-soft">
         <Sparkles className="size-5 text-ai" />
       </span>
-      <h2 className="mt-2 text-[26px] font-semibold tracking-tight text-foreground">
+      <h2 className="mt-2 text-[22px] font-semibold tracking-tight text-foreground sm:text-[26px]">
         What should we work on?
       </h2>
       <p className="max-w-[520px] text-[14.5px] leading-relaxed text-muted-foreground">
@@ -77,14 +80,14 @@ export default function HomePage() {
   return (
     <div className="relative flex h-full min-h-0" data-testid="home">
       <section className="flex min-w-0 flex-1 flex-col">
-        <header className="flex shrink-0 items-start justify-between gap-4 px-6 pt-5 pb-3 max-sm:px-3 max-sm:pt-3">
+        <header className="flex shrink-0 items-start justify-between gap-4 px-6 pt-5 pb-3 max-sm:px-4 max-sm:pt-4 max-sm:pb-1">
           <div className="mx-auto flex w-full max-w-[760px] items-start justify-between gap-4 max-sm:gap-2">
             <Greeting />
             <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 onClick={() => setRailOpen(true)}
-                className="hidden items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm text-muted-foreground hover:text-foreground max-md:flex"
+                className="hidden h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm text-muted-foreground hover:text-foreground max-md:flex max-sm:w-9 max-sm:justify-center max-sm:px-0"
                 data-testid="home-rail-open"
                 aria-label="Show today"
               >
@@ -119,7 +122,7 @@ export default function HomePage() {
           <span className="text-sm font-semibold">Today</span>
           <button
             type="button"
-            className="rounded-md p-1.5 text-muted-foreground hover:text-foreground"
+            className="rounded-md p-1.5 text-muted-foreground hover:text-foreground max-md:p-2"
             onClick={() => setRailOpen(false)}
             aria-label="Close today"
             data-testid="home-rail-close"

@@ -91,7 +91,7 @@ export function ApplicationsView({ onOpen }: { onOpen: (id: string) => void }) {
 
   return (
     <div className="flex flex-col gap-4" data-testid="jobs-applications">
-      <div className="flex flex-wrap items-center gap-2" aria-label="Applications by stage">
+      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2" aria-label="Applications by stage">
         {STAGES.map((s) => (
           <button
             key={s}
@@ -100,7 +100,7 @@ export function ApplicationsView({ onOpen }: { onOpen: (id: string) => void }) {
             data-testid={`job-count-${s}`}
             data-value={counts[s] ?? 0}
             className={cn(
-              'rounded-full border bg-surface px-2.5 py-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground',
+              'rounded-full border bg-surface px-2.5 py-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground pointer-coarse:py-1.5',
               ui.stage === s && 'border-ring/60 text-foreground',
             )}
           >
@@ -109,13 +109,13 @@ export function ApplicationsView({ onOpen }: { onOpen: (id: string) => void }) {
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-2 left-2.5 size-4 text-faint-foreground" />
+        <div className="relative max-sm:w-full">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-faint-foreground" />
           <Input
             value={ui.search}
             onChange={(e) => ui.set({ search: e.target.value })}
             placeholder="Search company, role, next action"
-            className="h-8 w-72 pl-8"
+            className="h-8 w-72 pl-8 max-sm:h-10 max-sm:w-full"
             data-testid="jobs-search"
           />
         </div>
@@ -124,7 +124,7 @@ export function ApplicationsView({ onOpen }: { onOpen: (id: string) => void }) {
           data-testid="jobs-stage-filter"
           value={ui.stage}
           onChange={(e) => ui.set({ stage: e.target.value as StageFilter })}
-          className="w-36"
+          className="w-36 max-sm:h-9 max-sm:flex-1"
         >
           <option value="open">Open</option>
           <option value="all">All stages</option>
@@ -159,8 +159,9 @@ export function ApplicationsView({ onOpen }: { onOpen: (id: string) => void }) {
           </p>
         ) : (
           <Card className="overflow-x-auto p-0">
-            <table className="w-full table-fixed text-left text-[13px]">
-              <thead className="border-b text-xs text-muted-foreground">
+            {/* Below sm each row becomes a two-column card (company · stage, then last contact · next action). */}
+            <table className="w-full table-fixed text-left text-[13px] max-sm:block">
+              <thead className="border-b text-xs text-muted-foreground max-sm:hidden">
                 <tr>
                   <th className="w-[28%] px-4 py-2 font-medium">Company · role</th>
                   <th className="w-32 px-3 py-2 font-medium">Stage</th>
@@ -168,7 +169,7 @@ export function ApplicationsView({ onOpen }: { onOpen: (id: string) => void }) {
                   <th className="px-3 py-2 font-medium">Next action · due</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-border max-sm:block">
                 {rows.map((a) => {
                   const lc = lastContact(a);
                   return (
@@ -177,31 +178,42 @@ export function ApplicationsView({ onOpen }: { onOpen: (id: string) => void }) {
                       data-testid="job-row"
                       data-id={a.id}
                       data-state={a.stage}
-                      className="cursor-pointer hover:bg-surface-2/60"
+                      className="cursor-pointer hover:bg-surface-2/60 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-2 max-sm:px-4 max-sm:py-3"
                       onClick={() => onOpen(a.id)}
                     >
-                      <td className="px-4 py-2.5">
-                        <div className="truncate font-medium">{a.company}</div>
+                      <td className="px-4 py-2.5 max-sm:block max-sm:p-0">
+                        <div className="truncate font-medium max-sm:text-sm">{a.company}</div>
                         <div className="truncate text-xs text-muted-foreground">{a.role}</div>
                       </td>
-                      <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                      <td
+                        className="px-3 py-2.5 max-sm:block max-sm:p-0"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <StageSelect
                           value={a.stage}
                           label={`Stage for ${a.company}`}
                           onChange={(s) => changeStage(a, s)}
+                          className="max-sm:h-9 max-sm:w-32"
                         />
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2.5 max-sm:col-span-2 max-sm:block max-sm:p-0 max-sm:text-xs">
                         {lc ? (
-                          <span className="flex min-w-0 flex-col">
-                            <span className="truncate">{lc.what}</span>
-                            <span className="text-xs text-muted-foreground">{dateLabel(lc.at, tz)}</span>
+                          <span className="flex min-w-0 flex-col max-sm:flex-row max-sm:items-baseline max-sm:gap-1.5">
+                            <span className="truncate max-sm:text-muted-foreground">{lc.what}</span>
+                            <span className="shrink-0 text-xs text-muted-foreground max-sm:text-faint-foreground">
+                              {dateLabel(lc.at, tz)}
+                            </span>
                           </span>
                         ) : (
-                          <span className="text-faint-foreground">—</span>
+                          <span className="text-faint-foreground max-sm:hidden">—</span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td
+                        className={cn(
+                          'px-3 py-2.5 max-sm:col-span-2 max-sm:block max-sm:p-0',
+                          !a.nextAction && !a.nextActionDueAt && 'max-sm:hidden',
+                        )}
+                      >
                         <NextAction a={a} nowIso={nowIso} />
                       </td>
                     </tr>

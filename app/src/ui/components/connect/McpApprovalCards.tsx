@@ -41,6 +41,7 @@ export function McpApprovalCards({ showEmpty = false }: { showEmpty?: boolean })
           <div className="flex gap-2">
             <Button
               size="sm"
+              className="max-sm:h-10 max-sm:flex-1"
               data-testid="mcp-approval-approve"
               disabled={decide.isPending}
               onClick={() =>
@@ -64,6 +65,7 @@ export function McpApprovalCards({ showEmpty = false }: { showEmpty?: boolean })
             <Button
               size="sm"
               variant="ghost"
+              className="max-sm:h-10 max-sm:flex-1 max-sm:border max-sm:border-border"
               data-testid="mcp-approval-reject"
               disabled={decide.isPending}
               onClick={() =>

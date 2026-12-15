@@ -104,7 +104,7 @@ export function QuickCheckIn({
             onChange={(e) => setText(e.target.value)}
             placeholder="Or type what you did…"
             aria-label="Reply in your own words"
-            className="h-8 w-full rounded-md border border-input bg-surface-2 pr-7 pl-2.5 text-[13px] outline-none placeholder:text-faint-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+            className="h-8 w-full rounded-md border border-input bg-surface-2 pr-7 pl-2.5 text-[13px] outline-none pointer-coarse:text-base placeholder:text-faint-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
           />
           <CornerDownLeft
             className="pointer-events-none absolute top-2 right-2 size-3.5 text-faint-foreground"

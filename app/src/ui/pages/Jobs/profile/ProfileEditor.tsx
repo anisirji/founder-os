@@ -50,9 +50,9 @@ function ItemForm({ section, item, onClose }: { section: string; item: Item | nu
           {item ? 'Edit' : 'Add'} {SECTION_LABEL[section]?.toLowerCase()}
         </DialogTitle>
       </DialogHeader>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {fields.map((f) => (
-          <div key={f.key} className={f.type === 'textarea' || f.type === 'lines' ? 'col-span-2' : ''}>
+          <div key={f.key} className={f.type === 'textarea' || f.type === 'lines' ? 'sm:col-span-2' : ''}>
             <Field label={f.label + (f.required ? ' *' : '')}>
               {f.type === 'textarea' || f.type === 'lines' ? (
                 <Textarea

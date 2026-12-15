@@ -111,7 +111,7 @@ function PreferencesForm({ prefs }: { prefs: Prefs }) {
   );
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 px-4 py-4" data-testid="prefs-form">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Role families" hint="Comma separated; empty = any">
           <Input
             value={f.roleFamilies}
@@ -133,7 +133,7 @@ function PreferencesForm({ prefs }: { prefs: Prefs }) {
           <Input value={f.excluded} onChange={(e) => set({ excluded: e.target.value })} />
         </Field>
       </div>
-      <div className="flex flex-wrap items-center gap-6">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
         <div className="flex flex-col gap-1.5">
           <span className="text-xs font-medium text-muted-foreground">Work modes (none = any)</span>
           <div className="flex gap-1.5">
@@ -149,7 +149,7 @@ function PreferencesForm({ prefs }: { prefs: Prefs }) {
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Field label="Minimum pay">
           <Input type="number" value={f.compMin} onChange={(e) => set({ compMin: e.target.value })} />
         </Field>
@@ -193,7 +193,7 @@ function PreferencesForm({ prefs }: { prefs: Prefs }) {
           </NativeSelect>
         </Field>
       </div>
-      <div className="grid grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Field label="Location unclear">
           <NativeSelect
             className="h-9"
@@ -226,7 +226,7 @@ function PreferencesForm({ prefs }: { prefs: Prefs }) {
           />
         </Field>
       </div>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Field label="First follow-up after (days)">
           <Input type="number" value={f.firstAfter} onChange={(e) => set({ firstAfter: e.target.value })} />
         </Field>
@@ -310,7 +310,7 @@ function PermissionCard({ category, perm }: { category: Category; perm: Perms[Ca
       </div>
       {perm.enabled ? (
         <div className="flex flex-col gap-3 pl-0.5">
-          <div className="grid grid-cols-[8rem_1fr_1fr] gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[8rem_1fr_1fr]">
             <Field label="Daily limit">
               <Input
                 type="number"

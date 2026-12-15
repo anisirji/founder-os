@@ -53,7 +53,7 @@ export function DetailPanel({
       data-testid="segment-detail"
       data-lane={selected.lane}
       data-id={selected.id}
-      className="fixed top-12 right-0 bottom-0 z-40 flex w-[380px] max-w-full flex-col gap-4 overflow-y-auto border-l border-border bg-surface p-5 shadow-xl"
+      className="fixed top-12 right-0 bottom-0 z-40 flex w-[380px] max-w-full flex-col gap-4 overflow-y-auto border-l border-border bg-surface p-5 shadow-xl max-sm:top-auto max-sm:left-0 max-sm:z-50 max-sm:max-h-[75dvh] max-sm:w-full max-sm:rounded-t-2xl max-sm:border-t max-sm:border-l-0 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       aria-label="Segment details"
     >
       <div className="flex items-center justify-between">

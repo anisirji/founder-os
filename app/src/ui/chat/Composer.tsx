@@ -80,6 +80,7 @@ export function Composer({
         className={cn(
           'block w-full resize-none bg-transparent px-4 pt-3 text-[14.5px] leading-relaxed outline-none placeholder:text-faint-foreground',
           compact ? 'min-h-[52px] text-sm' : 'min-h-[48px]',
+          'pointer-coarse:text-base',
         )}
       />
       <div className="flex items-center gap-1 px-2 pb-2">

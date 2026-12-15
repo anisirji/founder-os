@@ -173,14 +173,14 @@ function Header({ data, onBack }: { data: JobApplicationFull; onBack: () => void
       <button
         type="button"
         onClick={onBack}
-        className="flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+        className="flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground pointer-coarse:-my-2 pointer-coarse:py-2 pointer-coarse:text-[13px]"
         data-testid="job-detail-back"
       >
         <ArrowLeft className="size-3.5" /> Applications
       </button>
       <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-semibold tracking-tight" data-testid="job-detail-title">
+        <div className="min-w-0 flex-1 max-sm:basis-full">
+          <h2 className="text-xl font-semibold tracking-tight max-sm:text-lg" data-testid="job-detail-title">
             {a.company} <span className="font-normal text-muted-foreground">— {a.role}</span>
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -200,7 +200,7 @@ function Header({ data, onBack }: { data: JobApplicationFull; onBack: () => void
               },
             )
           }
-          className="h-9 w-32"
+          className="h-9 w-32 max-sm:min-w-0 max-sm:flex-1"
         />
         <Button variant="secondary" onClick={() => setEditing(true)} data-testid="job-edit">
           <Pencil /> Edit
@@ -237,7 +237,7 @@ function Header({ data, onBack }: { data: JobApplicationFull; onBack: () => void
       </div>
       {/* the five fields every active application keeps (brief §2) */}
       <dl
-        className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl border bg-card px-4 py-3 md:grid-cols-5"
+        className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border bg-card px-4 py-3 sm:gap-x-6 md:grid-cols-5"
         data-testid="job-five-fields"
       >
         <KV k="Status">

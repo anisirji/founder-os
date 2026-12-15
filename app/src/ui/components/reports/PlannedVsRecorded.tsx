@@ -229,7 +229,7 @@ export function PlannedVsRecorded({
                 interval={0}
                 tickLine={false}
                 axisLine={{ stroke: 'var(--viz-axis)' }}
-                height={44}
+                height={50}
                 tick={(p: { x: number | string; y: number | string; payload: { value: string } }) => {
                   const x = Number(p.x);
                   const y = Number(p.y);
@@ -254,14 +254,24 @@ export function PlannedVsRecorded({
                       >
                         R
                       </text>
+                      {/* weekday over the date: fits seven days even on a phone-width chart */}
                       <text
                         x={x}
-                        y={y + 26}
+                        y={y + 24}
                         textAnchor="middle"
                         fontSize={11}
                         style={{ fill: 'var(--viz-ink-2)' }}
                       >
-                        {fmtWeekday(p.payload.value)} {fmtDayMonth(p.payload.value).split(' ')[0]}
+                        {fmtWeekday(p.payload.value)}
+                      </text>
+                      <text
+                        x={x}
+                        y={y + 37}
+                        textAnchor="middle"
+                        fontSize={10.5}
+                        style={{ fill: 'var(--viz-muted)' }}
+                      >
+                        {fmtDayMonth(p.payload.value).split(' ')[0]}
                       </text>
                     </g>
                   );

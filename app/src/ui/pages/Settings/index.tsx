@@ -53,12 +53,12 @@ export default function SettingsPage() {
     <PageFrame title="Settings">
       <div className="@container">
         <div className="flex flex-col gap-6 @3xl:flex-row @3xl:items-start @3xl:gap-10">
-          {/* -mx-8/px-8 match PageFrame's padding: the bar scrolls under the screen edge (touch) or wraps (mouse) */}
+          {/* negative margins match PageFrame's padding (px-4 sm:px-8): the bar scrolls under the screen edge (touch) or wraps (mouse) */}
           <nav
             ref={navRef}
             aria-label="Settings sections"
             role="tablist"
-            className="relative -mx-8 flex gap-1 overflow-x-auto overscroll-x-contain px-8 [scrollbar-width:none] pointer-fine:flex-wrap [&::-webkit-scrollbar]:hidden @3xl:sticky @3xl:top-4 @3xl:mx-0 @3xl:w-48 @3xl:shrink-0 @3xl:flex-col @3xl:overflow-visible @3xl:px-0"
+            className="relative -mx-4 flex gap-1 overflow-x-auto overscroll-x-contain px-4 sm:-mx-8 sm:px-8 [scrollbar-width:none] pointer-fine:flex-wrap [&::-webkit-scrollbar]:hidden @3xl:sticky @3xl:top-4 @3xl:mx-0 @3xl:w-48 @3xl:shrink-0 @3xl:flex-col @3xl:overflow-visible @3xl:px-0"
           >
             {groups.map((g) => {
               const Icon = g.icon;

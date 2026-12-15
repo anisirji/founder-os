@@ -155,14 +155,17 @@ export function ChatView({
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="chat-view" data-variant={variant}>
       <div
-        className={cn('min-h-0 flex-1 overflow-y-auto', compact ? 'px-3 py-4' : 'px-6 py-6')}
+        className={cn('min-h-0 flex-1 overflow-y-auto', compact ? 'px-3 py-4' : 'px-4 py-4 sm:px-6 sm:py-6')}
         role="log"
         aria-live="polite"
       >
         <div className={cn('mx-auto flex w-full flex-col', compact ? '' : 'max-w-[760px]')}>
           {isEmpty ? (
             <div
-              className={cn('flex flex-col', compact ? 'items-center gap-3 pt-10 text-center' : 'gap-6 pt-4')}
+              className={cn(
+                'flex flex-col',
+                compact ? 'items-center gap-3 pt-10 text-center' : 'gap-5 pt-2 sm:gap-6 sm:pt-4',
+              )}
               data-testid="chat-empty"
             >
               {empty ?? (
@@ -225,7 +228,7 @@ export function ChatView({
           <div ref={end} />
         </div>
       </div>
-      <div className={cn('shrink-0', compact ? 'border-t border-border p-3' : 'px-6 pb-5')}>
+      <div className={cn('shrink-0', compact ? 'border-t border-border p-3' : 'px-3 pb-3 sm:px-6 sm:pb-5')}>
         <div className={cn('mx-auto w-full', compact ? '' : 'max-w-[760px]')}>
           <Composer
             onSend={(t) => void chat.send(t)}

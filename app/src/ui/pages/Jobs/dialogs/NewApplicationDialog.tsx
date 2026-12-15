@@ -104,7 +104,7 @@ function Form({ onClose, onCreated }: { onClose: () => void; onCreated: (id: str
           data-testid="job-form-link"
         />
       </Field>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 max-sm:[&>:first-child]:col-span-2">
         <Field label="Location">
           <Input
             value={location}
@@ -145,7 +145,7 @@ function Form({ onClose, onCreated }: { onClose: () => void; onCreated: (id: str
       <Field label="Fit notes">
         <Textarea value={fit} onChange={(e) => setFit(e.target.value)} rows={2} />
       </Field>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Field label="Stage">
           <NativeSelect
             className="h-9"

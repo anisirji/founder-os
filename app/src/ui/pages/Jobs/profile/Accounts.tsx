@@ -55,7 +55,7 @@ function ConnForm({ c, onClose }: { c: Conn | null; onClose: () => void }) {
           Only the reference and status are saved here. Passwords, tokens and one-time codes never are.
         </DialogDescription>
       </DialogHeader>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Platform">
           <Input
             value={platform}

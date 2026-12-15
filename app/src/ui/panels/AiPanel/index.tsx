@@ -20,7 +20,7 @@ export function AiPanel() {
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border pr-2 pl-3">
         <Sparkles className="size-4 text-ai" aria-hidden />
         <h2 className="text-sm font-semibold">Assistant</h2>
-        <Kbd keys={['⌘', 'J']} />
+        <Kbd keys={['⌘', 'J']} className="max-sm:hidden" />
         <div className="ml-auto flex items-center">
           <ChatHistory />
           <Button size="icon-sm" variant="ghost" aria-label="Close assistant" onClick={() => close(false)}>

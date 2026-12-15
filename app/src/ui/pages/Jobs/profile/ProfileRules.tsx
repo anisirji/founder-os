@@ -27,8 +27,12 @@ export function ProfileRules({ tab, onTab }: { tab: ProfileTab; onTab: (t: Profi
         ? `${setup.data.done}/${setup.data.total}`
         : null;
   return (
-    <div className="grid grid-cols-[12rem_minmax(0,1fr)] gap-6" data-testid="jobs-profile">
-      <nav className="flex flex-col gap-0.5" aria-label="Profile & Rules">
+    <div
+      className="grid grid-cols-1 gap-4 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-6"
+      data-testid="jobs-profile"
+    >
+      {/* Phones: the section list wraps as chips above the content instead of a side column. */}
+      <nav className="flex flex-wrap gap-1.5 sm:flex-col sm:gap-0.5" aria-label="Profile & Rules">
         {PROFILE_TABS.map((t) => {
           const b = badge(t.id);
           return (
@@ -40,7 +44,8 @@ export function ProfileRules({ tab, onTab }: { tab: ProfileTab; onTab: (t: Profi
               onClick={() => onTab(t.id)}
               className={cn(
                 'flex items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[13px] text-muted-foreground hover:bg-surface-2 hover:text-foreground',
-                tab === t.id && 'bg-secondary text-foreground',
+                'max-sm:gap-1.5 max-sm:rounded-full max-sm:border max-sm:bg-surface max-sm:px-3 max-sm:py-1.5',
+                tab === t.id && 'bg-secondary text-foreground max-sm:border-ring/50 max-sm:bg-secondary',
               )}
             >
               {t.label}

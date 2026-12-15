@@ -273,14 +273,14 @@ export default function TimelinePage() {
 
   const share = plan.data?.careerShare;
   return (
-    <div className="mx-auto flex max-w-[1400px] flex-col gap-4 px-6 py-6">
-      <div className="flex items-center justify-between gap-3">
+    <div className="mx-auto flex max-w-[1400px] flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 max-sm:px-1">
         <h1 className="text-xl font-semibold tracking-tight" data-testid="page-title">
           Timeline
         </h1>
         {plan.data && share && (
           <p
-            className="text-xs text-muted-foreground tabular"
+            className="text-xs text-muted-foreground tabular max-sm:order-last max-sm:w-full"
             data-testid="timeline-planned-share"
             data-value={share.share === null ? '' : (share.share * 100).toFixed(2)}
           >
@@ -342,6 +342,7 @@ export default function TimelinePage() {
               aria-label="Day templates"
               title="Day templates"
               onClick={() => setTemplatesOpen(true)}
+              className="max-sm:-order-2 max-sm:ml-auto"
               data-testid="timeline-templates"
             >
               <LayoutTemplate />

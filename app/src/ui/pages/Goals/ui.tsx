@@ -27,15 +27,22 @@ export function Segmented<T extends string>({
   onChange,
   testId,
   label,
+  fill,
 }: {
   value: T;
   options: { value: T; label: string; count?: number }[];
   onChange: (v: T) => void;
   testId?: string;
   label: string;
+  /** On phones, stretch to the container width with equal segments. */
+  fill?: boolean;
 }) {
   return (
-    <div role="tablist" aria-label={label} className="inline-flex rounded-lg border bg-surface p-0.5">
+    <div
+      role="tablist"
+      aria-label={label}
+      className={cn('inline-flex rounded-lg border bg-surface p-0.5', fill && 'max-sm:flex max-sm:w-full')}
+    >
       {options.map((o) => (
         <button
           key={o.value}
@@ -45,7 +52,8 @@ export function Segmented<T extends string>({
           data-testid={testId ? `${testId}-${o.value}` : undefined}
           onClick={() => onChange(o.value)}
           className={cn(
-            'flex items-center gap-1.5 rounded-md px-3 py-1 text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+            'flex items-center gap-1.5 rounded-md px-3 py-1 text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-9',
+            fill && 'max-sm:flex-1 max-sm:justify-center max-sm:px-2',
             o.value === value && 'bg-secondary text-foreground shadow-card',
           )}
         >

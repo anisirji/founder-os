@@ -66,7 +66,7 @@ export function LeadTracker({
           </span>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 max-sm:flex-nowrap max-sm:gap-2">
         <Segmented
           label="Which leads"
           value={filter}
@@ -81,7 +81,7 @@ export function LeadTracker({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search name, contact or need"
-          className="h-8 max-w-60"
+          className="h-8 max-w-60 max-sm:h-9 max-sm:max-w-none max-sm:flex-1"
         />
       </div>
       {rows.length === 0 ? (
@@ -90,8 +90,9 @@ export function LeadTracker({
         </p>
       ) : (
         <Card className="overflow-x-auto p-0">
-          <table className="w-full text-left text-[13px]">
-            <thead className="border-b text-xs text-muted-foreground">
+          {/* Below sm each lead is a small card: name · actions, need, then status and follow-up side by side. */}
+          <table className="w-full text-left text-[13px] max-sm:block">
+            <thead className="border-b text-xs text-muted-foreground max-sm:hidden">
               <tr>
                 <th className="px-3 py-2 font-medium">Lead</th>
                 <th className="px-3 py-2 font-medium">Need</th>
@@ -101,13 +102,19 @@ export function LeadTracker({
                 <th className="w-20 px-3 py-2" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border max-sm:block">
               {rows.map((r) => {
                 const follow = localDateInput(r.followUpAt, tz);
                 const due = follow && follow <= today && r.status !== 'enrolled' && r.status !== 'lost';
                 return (
-                  <tr key={r.id} data-testid="lead-row" data-id={r.id} data-state={r.status}>
-                    <td className="px-3 py-2">
+                  <tr
+                    key={r.id}
+                    data-testid="lead-row"
+                    data-id={r.id}
+                    data-state={r.status}
+                    className="max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-2 max-sm:gap-y-2 max-sm:px-4 max-sm:py-3"
+                  >
+                    <td className="px-3 py-2 max-sm:block max-sm:p-0">
                       <div className="font-medium">{r.name}</div>
                       <div className="text-xs text-muted-foreground">
                         {stageLabel(r.kind)}
@@ -115,19 +122,31 @@ export function LeadTracker({
                       </div>
                     </td>
                     <td
-                      className="max-w-56 truncate px-3 py-2 text-xs text-muted-foreground"
+                      className={cn(
+                        'max-w-56 truncate px-3 py-2 text-xs text-muted-foreground',
+                        'max-sm:col-span-2 max-sm:row-start-2 max-sm:block max-sm:max-w-none max-sm:p-0',
+                        !r.need && 'max-sm:hidden',
+                      )}
                       title={r.need ?? ''}
                     >
                       {r.need}
                     </td>
-                    <td className="px-3 py-2 text-xs">{r.workshopInterest ? 'Yes' : '—'}</td>
-                    <td className="px-3 py-2">
+                    <td
+                      className={cn(
+                        'px-3 py-2 text-xs max-sm:col-span-2 max-sm:block max-sm:p-0',
+                        !r.workshopInterest && 'max-sm:hidden',
+                      )}
+                    >
+                      <span className="text-muted-foreground sm:hidden">Workshop interest: </span>
+                      {r.workshopInterest ? 'Yes' : '—'}
+                    </td>
+                    <td className="px-3 py-2 max-sm:block max-sm:p-0">
                       <NativeSelect
                         aria-label={`Status of ${r.name}`}
                         data-testid="lead-status-select"
                         value={r.status}
                         onChange={(e) => patch(r, { status: e.target.value as LeadRow['status'] })}
-                        className="w-28"
+                        className="w-28 max-sm:h-9 max-sm:w-full"
                       >
                         {LEAD_STATUSES.map((s) => (
                           <option key={s} value={s}>
@@ -136,17 +155,20 @@ export function LeadTracker({
                         ))}
                       </NativeSelect>
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="px-3 py-2 max-sm:block max-sm:p-0">
                       <Input
                         type="date"
                         aria-label={`Follow-up date for ${r.name}`}
                         data-testid="lead-follow-up"
                         value={follow}
                         onChange={(e) => patch(r, { followUpAt: e.target.value || null })}
-                        className={cn('h-8 w-36 text-xs', due && 'border-warning text-warning')}
+                        className={cn(
+                          'h-8 w-36 text-xs max-sm:h-9 max-sm:w-full',
+                          due && 'border-warning text-warning',
+                        )}
                       />
                     </td>
-                    <td className="px-2 py-2">
+                    <td className="px-2 py-2 max-sm:col-start-2 max-sm:row-start-1 max-sm:block max-sm:p-0">
                       <div className="flex justify-end gap-1">
                         <Button
                           size="icon-xs"

@@ -39,7 +39,7 @@ export function Section({
       className={cn('flex flex-col', tone === 'attention' && 'border-warning/35', className)}
       data-testid={testId}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-2.5">
         <h2 className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
           {title}
           {count !== undefined ? (

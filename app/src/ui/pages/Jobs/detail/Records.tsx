@@ -16,11 +16,14 @@ export function EvidenceList({ items }: { items: Evidence[] }) {
   return (
     <ul className="mt-1 flex flex-col gap-0.5" data-testid="evidence">
       {items.map((e, i) => (
-        <li key={i} className="flex gap-1.5 text-[11.5px] text-muted-foreground">
+        <li
+          key={i}
+          className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[11.5px] text-muted-foreground"
+        >
           <span className="shrink-0 rounded bg-surface-3 px-1 text-[10.5px] text-foreground/80">
             {e.kind}
           </span>
-          <span className="min-w-0 break-all select-text">{e.ref}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere] select-text">{e.ref}</span>
           {e.note ? <span className="text-faint-foreground">— {e.note}</span> : null}
         </li>
       ))}

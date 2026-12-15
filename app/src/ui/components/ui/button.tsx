@@ -18,12 +18,13 @@ export const buttonVariants = cva(
       },
       size: {
         default: 'h-9 px-3.5',
-        sm: 'h-8 px-2.5 text-[13px]',
-        xs: 'h-6 rounded-sm px-2 text-xs gap-1 [&_svg:not([class*="size-"])]:size-3.5',
+        // Touch screens (the web version on a phone) get taller hit areas for the small sizes.
+        sm: 'h-8 px-2.5 text-[13px] pointer-coarse:h-9',
+        xs: 'h-6 rounded-sm px-2 text-xs gap-1 [&_svg:not([class*="size-"])]:size-3.5 pointer-coarse:h-8 pointer-coarse:px-2.5',
         lg: 'h-10 px-5',
         icon: 'size-9',
-        'icon-sm': 'size-8',
-        'icon-xs': 'size-6 rounded-sm [&_svg:not([class*="size-"])]:size-3.5',
+        'icon-sm': 'size-8 pointer-coarse:size-9',
+        'icon-xs': 'size-6 rounded-sm [&_svg:not([class*="size-"])]:size-3.5 pointer-coarse:size-8',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },

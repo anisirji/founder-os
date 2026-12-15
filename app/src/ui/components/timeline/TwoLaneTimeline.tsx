@@ -164,7 +164,7 @@ function SegmentedViews({ view, onChange }: { view: TimelineView; onChange: (v: 
     <div
       role="radiogroup"
       aria-label="Timeline range"
-      className="inline-flex rounded-md border border-border bg-surface-2 p-0.5"
+      className="inline-flex rounded-md border border-border bg-surface-2 p-0.5 max-sm:-order-3"
     >
       {views.map((v) => (
         <button
@@ -181,7 +181,7 @@ function SegmentedViews({ view, onChange }: { view: TimelineView; onChange: (v: 
           tabIndex={view === v ? 0 : -1}
           data-testid={`timeline-view-${v}`}
           className={cn(
-            'h-7 rounded-[5px] px-3 text-xs font-medium capitalize outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'h-7 rounded-[5px] px-3 text-xs font-medium capitalize outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-8',
             view === v
               ? 'bg-surface text-foreground shadow-card'
               : 'text-muted-foreground hover:text-foreground',
@@ -268,23 +268,24 @@ function MonthSummary({ s }: { s: DaySummary }) {
     </div>
   );
   return (
+    // Phones: the cells are too narrow for bars, so only the two totals show (plan above recorded).
     <div className="flex w-full flex-col gap-1 px-0.5 py-0.5 text-[10.5px] text-muted-foreground">
       <div className="flex items-center gap-1.5">
-        <span className="w-3 text-faint-foreground">P</span>
-        <div className="flex-1">{bar(s.plan, s.planMin)}</div>
-        <span className="tabular w-12 shrink-0 text-right whitespace-nowrap">
+        <span className="w-3 text-faint-foreground max-sm:hidden">P</span>
+        <div className="flex-1 max-sm:hidden">{bar(s.plan, s.planMin)}</div>
+        <span className="tabular w-12 shrink-0 text-right whitespace-nowrap max-sm:w-full max-sm:text-[10px]">
           {s.planMin ? formatMinutes(s.planMin) : '—'}
         </span>
       </div>
       <div className="flex items-center gap-1.5">
-        <span className="w-3 text-faint-foreground">R</span>
-        <div className="flex-1">
+        <span className="w-3 text-faint-foreground max-sm:hidden">R</span>
+        <div className="flex-1 max-sm:hidden">
           {bar(
             s.recorded,
             s.recorded.reduce((a, b) => a + b.min, 0),
           )}
         </div>
-        <span className="tabular w-12 shrink-0 text-right whitespace-nowrap">
+        <span className="tabular w-12 shrink-0 text-right whitespace-nowrap max-sm:w-full max-sm:text-[10px] max-sm:text-foreground">
           {s.recordedMin ? formatMinutes(s.recordedMin) : '—'}
         </span>
       </div>
@@ -413,7 +414,8 @@ export function TwoLaneTimeline(props: TwoLaneTimelineProps) {
         <h2 className="min-w-0 text-[15px] font-semibold tracking-tight" aria-live="polite">
           {timelineTitle(view, date, firstDay)}
         </h2>
-        <div className="ml-auto flex flex-wrap items-center gap-3">
+        {/* Phones: views · templates · Plan my day on one row, the fill buttons and the toggle below. */}
+        <div className="ml-auto flex flex-wrap items-center gap-3 max-sm:ml-0 max-sm:w-full max-sm:gap-x-2">
           <SegmentedViews view={view} onChange={onViewChange} />
           {view !== 'month' && (
             <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
@@ -423,7 +425,8 @@ export function TwoLaneTimeline(props: TwoLaneTimelineProps) {
                 aria-label="Show original plan"
                 data-testid="timeline-show-original"
               />
-              Show original plan
+              <span className="max-sm:hidden">Show original plan</span>
+              <span className="sm:hidden">Original plan</span>
             </label>
           )}
           {syncState && <SyncChip state={syncState} onClick={onSyncClick} />}
@@ -439,6 +442,7 @@ export function TwoLaneTimeline(props: TwoLaneTimelineProps) {
               variant="ai"
               onClick={onPlanMyDay}
               disabled={planning}
+              className="max-sm:-order-1"
               data-testid="timeline-plan-my-day"
             >
               <Sparkles className={cn(planning && 'animate-pulse')} />{' '}
@@ -512,32 +516,50 @@ export function TwoLaneTimeline(props: TwoLaneTimelineProps) {
           dayMaxEvents={false}
           events={events}
           dayLaneClass={(info) => cn('ani-day-lane', info.isToday && 'ani-today')}
-          dayHeaderContent={(info) => (
-            <div className="flex w-full flex-col items-center gap-0.5 py-1">
-              <span
-                className={cn(
-                  'text-xs font-medium',
-                  info.isToday ? 'text-foreground' : 'text-muted-foreground',
-                )}
-              >
-                {view === 'month'
-                  ? format(info.date, 'EEE')
-                  : format(info.date, view === 'day' ? 'EEEE d MMM' : 'EEE d')}
-                {info.isToday && view !== 'month' ? (
-                  <span
-                    className="ml-1.5 inline-block size-1.5 rounded-full align-middle"
-                    style={{ background: 'var(--now-line)' }}
-                  />
-                ) : null}
-              </span>
-              {view !== 'month' && (
-                <span className="grid w-full grid-cols-2 text-[10px] font-normal tracking-wide text-faint-foreground uppercase">
-                  <span title="Plan">{view === 'day' ? 'Plan' : 'P'}</span>
-                  <span title="Recorded">{view === 'day' ? 'Recorded' : 'R'}</span>
+          dayHeaderContent={(info) => {
+            const dot =
+              info.isToday && view !== 'month' ? (
+                <span
+                  className="ml-1.5 inline-block size-1.5 rounded-full align-middle max-sm:ml-1"
+                  style={{ background: 'var(--now-line)' }}
+                />
+              ) : null;
+            return (
+              <div className="flex w-full flex-col items-center gap-0.5 py-1">
+                <span
+                  className={cn(
+                    'text-xs font-medium',
+                    info.isToday ? 'text-foreground' : 'text-muted-foreground',
+                  )}
+                >
+                  {view === 'month' ? (
+                    format(info.date, 'EEE')
+                  ) : view === 'day' ? (
+                    <>
+                      {format(info.date, 'EEEE d MMM')}
+                      {dot}
+                    </>
+                  ) : (
+                    // Week on a phone: weekday over the date, so seven narrow columns stay readable.
+                    <>
+                      {format(info.date, 'EEE')}
+                      <span className="max-sm:block">
+                        {' '}
+                        {format(info.date, 'd')}
+                        {dot}
+                      </span>
+                    </>
+                  )}
                 </span>
-              )}
-            </div>
-          )}
+                {view !== 'month' && (
+                  <span className="grid w-full grid-cols-2 text-[10px] font-normal tracking-wide text-faint-foreground uppercase">
+                    <span title="Plan">{view === 'day' ? 'Plan' : 'P'}</span>
+                    <span title="Recorded">{view === 'day' ? 'Recorded' : 'R'}</span>
+                  </span>
+                )}
+              </div>
+            );
+          }}
           eventContent={(info) => {
             const ep = info.event.extendedProps as Partial<LaneEventProps> & { summary?: DaySummary };
             if (ep.summary) return <MonthSummary s={ep.summary} />;

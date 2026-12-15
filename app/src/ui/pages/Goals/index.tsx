@@ -68,27 +68,30 @@ export default function GoalsPage() {
       </Button>
     ) : (
       <Button data-testid="quick-add-open" onClick={() => openQuickAdd()}>
-        <Plus /> New task <span className="text-[11px] opacity-70">⌘N</span>
+        <Plus /> New task <span className="text-[11px] opacity-70 max-sm:hidden">⌘N</span>
       </Button>
     );
 
   return (
     <PageFrame title="Goals" action={action}>
       <div className="flex flex-wrap items-center gap-3">
-        <Segmented
-          label="Goals views"
-          value={view}
-          onChange={(v) => {
-            setFormOpen(false);
-            go({ view: v });
-          }}
-          testId="goals-view"
-          options={[
-            { value: 'goals', label: 'Goals' },
-            { value: 'parked', label: 'Not now', count: parked?.length },
-            { value: 'leads', label: 'Leads' },
-          ]}
-        />
+        <div className="max-sm:w-full">
+          <Segmented
+            label="Goals views"
+            fill
+            value={view}
+            onChange={(v) => {
+              setFormOpen(false);
+              go({ view: v });
+            }}
+            testId="goals-view"
+            options={[
+              { value: 'goals', label: 'Goals' },
+              { value: 'parked', label: 'Not now', count: parked?.length },
+              { value: 'leads', label: 'Leads' },
+            ]}
+          />
+        </div>
         <Link
           to="/jobs?view=applications"
           data-testid="goals-jobs-link"

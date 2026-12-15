@@ -302,7 +302,7 @@ export default function ReviewPage() {
                     className="border-t first:border-t-0"
                   >
                     <td className="py-1.5 pr-2">{g.title}</td>
-                    <td className="py-1.5 pr-2 text-right tabular-nums text-muted-foreground">
+                    <td className="py-1.5 pr-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">
                       {fmtMinutes(g.effort_min)}
                       {g.weekly_commit_minutes ? ` / ${fmtMinutes(g.weekly_commit_minutes)}` : ''}
                     </td>

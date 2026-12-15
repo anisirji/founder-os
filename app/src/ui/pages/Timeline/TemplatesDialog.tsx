@@ -68,7 +68,7 @@ export function TemplatesDialog({
             day's focus project.
           </DialogDescription>
         </DialogHeader>
-        <div role="tablist" aria-label="Weekday" className="flex gap-1">
+        <div role="tablist" aria-label="Weekday" className="flex gap-1 max-sm:gap-0.5">
           {DAYS.map(([d, label]) => (
             <button
               key={d}
@@ -78,7 +78,7 @@ export function TemplatesDialog({
               data-testid={`template-day-${label.toLowerCase()}`}
               onClick={() => setWeekday(d)}
               className={cn(
-                'h-7 rounded-md px-3 text-xs font-medium',
+                'h-7 rounded-md px-3 text-xs font-medium max-sm:h-8 max-sm:flex-1 max-sm:px-0',
                 weekday === d
                   ? 'bg-surface-3 text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -174,14 +174,14 @@ function TemplateEditor({
       <div className="grid gap-2">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <Input
-            className="w-48"
+            className="w-48 max-sm:w-full"
             value={name}
             onChange={(e) => setName(e.target.value)}
             aria-label="Template name"
           />
           <span className="text-muted-foreground">Focus project:</span>
           <select
-            className={cn(inputClass, 'w-44')}
+            className={cn(inputClass, 'w-44 max-sm:w-auto max-sm:flex-1')}
             aria-label="Focus project of the day"
             data-testid="template-focus-project"
             value={entry?.projectId ?? ''}
@@ -217,8 +217,9 @@ function TemplateEditor({
           </span>
         </div>
         <div className="max-h-[46vh] overflow-y-auto rounded-md border border-border">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted-foreground">
+          {/* Below sm each block is a small grid: start · end, title · remove, project · kind. */}
+          <table className="w-full text-sm max-sm:block">
+            <thead className="text-left text-xs text-muted-foreground max-sm:hidden">
               <tr>
                 <th className="px-2 py-1.5 font-normal">Start</th>
                 <th className="px-2 py-1.5 font-normal">End</th>
@@ -228,28 +229,32 @@ function TemplateEditor({
                 <th className="px-2 py-1.5" />
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-sm:block">
               {rows.map((r, i) => (
-                <tr key={i} className="border-t border-border" data-testid="template-row">
-                  <td className="px-1 py-1">
+                <tr
+                  key={i}
+                  className="border-t border-border max-sm:grid max-sm:grid-cols-6 max-sm:gap-1.5 max-sm:p-2 max-sm:first:border-t-0"
+                  data-testid="template-row"
+                >
+                  <td className="px-1 py-1 max-sm:col-span-3 max-sm:block max-sm:p-0">
                     <Input
                       type="time"
-                      className="h-8 w-32"
+                      className="h-8 w-32 max-sm:w-full"
                       value={r.start}
                       onChange={(e) => update(i, { start: e.target.value })}
                       aria-label="Start"
                     />
                   </td>
-                  <td className="px-1 py-1">
+                  <td className="px-1 py-1 max-sm:col-span-3 max-sm:block max-sm:p-0">
                     <Input
                       type="time"
-                      className="h-8 w-32"
+                      className="h-8 w-32 max-sm:w-full"
                       value={r.end}
                       onChange={(e) => update(i, { end: e.target.value })}
                       aria-label="End"
                     />
                   </td>
-                  <td className="px-1 py-1">
+                  <td className="px-1 py-1 max-sm:col-span-5 max-sm:block max-sm:p-0">
                     <Input
                       className="h-8"
                       value={r.title}
@@ -257,9 +262,9 @@ function TemplateEditor({
                       aria-label="Title"
                     />
                   </td>
-                  <td className="px-1 py-1">
+                  <td className="px-1 py-1 max-sm:col-span-3 max-sm:row-start-3 max-sm:block max-sm:p-0">
                     <select
-                      className={cn(inputClass, 'h-8 w-36')}
+                      className={cn(inputClass, 'h-8 w-36 max-sm:w-full')}
                       aria-label="Project"
                       value={r.focusProjectSlot ? '__focus' : (r.projectId ?? '')}
                       onChange={(e) =>
@@ -280,9 +285,9 @@ function TemplateEditor({
                       ))}
                     </select>
                   </td>
-                  <td className="px-1 py-1">
+                  <td className="px-1 py-1 max-sm:col-span-3 max-sm:row-start-3 max-sm:block max-sm:p-0">
                     <select
-                      className={cn(inputClass, 'h-8 w-28')}
+                      className={cn(inputClass, 'h-8 w-28 max-sm:w-full')}
                       aria-label="Kind"
                       value={r.kind}
                       onChange={(e) => update(i, { kind: e.target.value as Row['kind'] })}
@@ -292,7 +297,7 @@ function TemplateEditor({
                       ))}
                     </select>
                   </td>
-                  <td className="px-1 py-1">
+                  <td className="px-1 py-1 max-sm:col-span-1 max-sm:col-start-6 max-sm:row-start-2 max-sm:flex max-sm:items-center max-sm:justify-center max-sm:p-0">
                     <Button
                       size="icon-xs"
                       variant="ghost"
@@ -306,7 +311,7 @@ function TemplateEditor({
               ))}
               {!rows.length && (
                 <tr>
-                  <td colSpan={6} className="px-3 py-4 text-center text-muted-foreground">
+                  <td colSpan={6} className="px-3 py-4 text-center text-muted-foreground max-sm:block">
                     No blocks for this day.
                   </td>
                 </tr>

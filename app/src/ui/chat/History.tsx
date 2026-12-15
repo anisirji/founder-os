@@ -61,6 +61,7 @@ export function ChatHistory({ align = 'right' }: { align?: 'left' | 'right' }) {
           setOpen(false);
         }}
         title="New chat"
+        className="max-sm:w-9 max-sm:px-0"
       >
         <MessageSquarePlus /> <span className="max-sm:sr-only">New chat</span>
       </Button>
@@ -78,7 +79,7 @@ export function ChatHistory({ align = 'right' }: { align?: 'left' | 'right' }) {
         <div
           data-testid="chat-history"
           className={cn(
-            'absolute top-full z-40 mt-1.5 flex max-h-[420px] w-80 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-pop',
+            'absolute top-full z-40 mt-1.5 flex max-h-[min(420px,70dvh)] w-80 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-pop',
             align === 'right' ? 'right-0' : 'left-0',
           )}
         >
@@ -89,7 +90,7 @@ export function ChatHistory({ align = 'right' }: { align?: 'left' | 'right' }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search chats"
-              className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint-foreground"
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-faint-foreground pointer-coarse:text-base"
             />
           </label>
           <ul className="min-h-0 flex-1 overflow-y-auto py-1">
@@ -114,7 +115,7 @@ export function ChatHistory({ align = 'right' }: { align?: 'left' | 'right' }) {
                       if (e.key === 'Enter') void rename(t.id);
                       if (e.key === 'Escape') setEditing(null);
                     }}
-                    className="m-1 min-w-0 flex-1 rounded border border-input bg-surface-2 px-2 py-1 text-sm outline-none"
+                    className="m-1 min-w-0 flex-1 rounded border border-input bg-surface-2 px-2 py-1 text-sm outline-none pointer-coarse:text-base"
                   />
                 ) : (
                   <button
@@ -136,7 +137,7 @@ export function ChatHistory({ align = 'right' }: { align?: 'left' | 'right' }) {
                     ) : null}
                   </button>
                 )}
-                <span className="flex opacity-0 transition-opacity group-hover:opacity-100">
+                <span className="flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
                   <Button
                     size="icon-xs"
                     variant="ghost"

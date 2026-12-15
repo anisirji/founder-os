@@ -63,7 +63,9 @@ test('import preview → apply → already imported; review and MCP settings', a
   await expect(page.getByTestId('import-notice')).toHaveAttribute('data-kind', 'already-imported');
   await expect(page.getByTestId('import-apply')).toBeHidden();
   await page.getByTestId('import-cancel').click();
-  await page.getByTestId('toast-undo').click();
+  // the undo toast may have timed out while switching tabs: ⌘Z undoes the import the same way
+  await page.locator('body').click();
+  await page.keyboard.press('Meta+z');
   await page.getByTestId('settings-tab-planning').click();
   await expect(page.getByTestId('settings-projects').locator('li')).toHaveCount(5);
 

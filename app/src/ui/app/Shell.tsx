@@ -31,18 +31,29 @@ function BottomNavItem({ to, label, page, Icon }: (typeof NAV)[number]) {
       data-testid={`bottom-nav-${page.toLowerCase()}`}
       className={({ isActive }) =>
         cn(
-          'relative flex min-w-0 flex-1 flex-col items-center gap-0.5 py-1.5 text-[10.5px] text-muted-foreground',
+          'relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 pt-2 pb-1.5 text-[11px] font-medium text-muted-foreground transition-colors',
           isActive && 'text-foreground',
         )
       }
     >
-      <Icon className={cn('size-5', page === 'Home' && 'text-ai')} aria-hidden />
-      {label}
-      {badge ? (
-        <span className="absolute top-0.5 left-1/2 ml-2 rounded-full bg-primary px-1 text-[9.5px] font-medium text-primary-foreground">
-          {badge}
-        </span>
-      ) : null}
+      {({ isActive }) => (
+        <>
+          <span
+            className={cn(
+              'flex h-7 w-12 items-center justify-center rounded-full transition-colors',
+              isActive && 'bg-secondary',
+            )}
+          >
+            <Icon className={cn('size-5', page === 'Home' && 'text-ai')} aria-hidden />
+          </span>
+          {label}
+          {badge ? (
+            <span className="absolute top-1 left-1/2 ml-2.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 font-semibold text-primary-foreground">
+              {badge}
+            </span>
+          ) : null}
+        </>
+      )}
     </NavLink>
   );
 }
@@ -91,7 +102,7 @@ export function Shell() {
     <div className="flex h-full flex-col">
       <DemoBanner />
       <header className="drag-region flex h-12 shrink-0 items-center gap-1 border-b pl-20 pr-3 web:pl-3 web:pt-[env(safe-area-inset-top)] web:h-[calc(3rem+env(safe-area-inset-top))]">
-        <span className="hidden text-sm font-semibold max-sm:inline">Founder OS</span>
+        <span className="hidden text-[15px] font-semibold tracking-tight max-sm:inline">Founder OS</span>
         <nav className="flex items-center gap-1 max-sm:hidden" aria-label="Main">
           {NAV.map((n) => (
             <NavItem key={n.to} {...n} />
@@ -104,7 +115,7 @@ export function Shell() {
           data-testid="nav-settings"
           className={({ isActive }) =>
             cn(
-              'no-drag rounded-md p-2 text-muted-foreground hover:text-foreground',
+              'no-drag rounded-md p-2 text-muted-foreground hover:text-foreground max-sm:p-2.5',
               isActive && 'bg-secondary text-foreground',
             )
           }
@@ -118,7 +129,7 @@ export function Shell() {
             data-testid="ai-toggle"
             aria-pressed={aiOpen}
             className={cn(
-              'no-drag flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground hover:text-foreground',
+              'no-drag flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground hover:text-foreground max-sm:h-10 max-sm:px-3',
               aiOpen && 'bg-secondary text-foreground',
             )}
           >
@@ -127,13 +138,14 @@ export function Shell() {
           </button>
         )}
       </header>
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1">
         <main className="min-w-0 flex-1 overflow-y-auto">
           <Outlet />
         </main>
+        {/* Below md the panel covers the page area (between the top bar and the bottom tab bar). */}
         {panelOpen ? (
           <aside
-            className="w-[400px] shrink-0 border-l bg-surface max-md:fixed max-md:inset-x-0 max-md:top-12 max-md:bottom-0 max-md:z-40 max-md:w-full max-sm:bottom-[calc(3.5rem+env(safe-area-inset-bottom))]"
+            className="w-[400px] shrink-0 border-l bg-surface max-md:absolute max-md:inset-0 max-md:z-40 max-md:w-full max-md:border-l-0"
             data-testid="ai-panel"
           >
             <AiPanel />

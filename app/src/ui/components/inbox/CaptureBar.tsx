@@ -91,7 +91,7 @@ export function CaptureBar({
             onAddFiles(images);
           }
         }}
-        className="block w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-[15px] leading-relaxed outline-none placeholder:text-faint-foreground"
+        className="block w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-[15px] leading-relaxed outline-none placeholder:text-faint-foreground pointer-coarse:text-base"
       />
       {recording ? (
         <div className="px-3 pb-3">

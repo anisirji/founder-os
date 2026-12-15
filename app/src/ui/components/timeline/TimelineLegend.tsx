@@ -5,6 +5,9 @@ const Swatch = ({ className, colorKey = 'career' }: { className: string; colorKe
   <span data-project={colorKey} className={cn('inline-block h-3 w-5 rounded-[3px]', className)} aria-hidden />
 );
 
+/** A thin divider; on phones it breaks the line instead, so each group gets its own row. */
+const Divider = () => <span className="h-3 w-px bg-border max-sm:h-0 max-sm:basis-full" aria-hidden />;
+
 /** Explains lane and source styles. Colours are illustrated with the Career hue. */
 export function TimelineLegend({ className }: { className?: string }) {
   return (
@@ -21,7 +24,7 @@ export function TimelineLegend({ className }: { className?: string }) {
       <span className="flex items-center gap-1.5">
         <Lock className="size-3" aria-hidden /> Fixed
       </span>
-      <span className="h-3 w-px bg-border" aria-hidden />
+      <Divider />
       <span className="text-faint-foreground">Recorded:</span>
       <span className="flex items-center gap-1.5">
         <Swatch className="src-confirmed" /> confirmed
@@ -35,7 +38,7 @@ export function TimelineLegend({ className }: { className?: string }) {
       <span className="flex items-center gap-1.5">
         <Swatch className="src-unknown" colorKey="unknown" /> unknown
       </span>
-      <span className="h-3 w-px bg-border" aria-hidden />
+      <Divider />
       <span className="flex items-center gap-1.5">
         <span
           data-project="career"

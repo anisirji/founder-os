@@ -96,8 +96,13 @@ test('settings: demo info shown, desktop-only and secret sections hidden', async
   await open(page);
   await page.getByTestId('nav-settings').click();
   await expect(page.getByTestId('settings-demo-about')).toBeVisible();
+  // tabs whose sections all need the desktop app are not offered at all
+  for (const tab of ['ai', 'calendar', 'remote', 'data'])
+    await expect(page.getByTestId(`settings-tab-${tab}`)).toHaveCount(0);
+  await page.getByTestId('settings-tab-planning').click();
   await expect(page.locator('#settings-working-hours')).toBeVisible();
-  for (const id of ['ai', 'mcp', 'web-access', 'backups', 'import-export', 'hotkeys', 'google-calendar'])
-    await expect(page.locator(`#settings-${id}`)).toHaveCount(0);
+  await page.getByTestId('settings-tab-general').click();
+  await expect(page.locator('#settings-hotkeys')).toHaveCount(0);
+  await page.getByTestId('settings-tab-planning').click();
   await page.screenshot({ path: join(SHOTS, 'demo-settings.png') });
 });

@@ -91,7 +91,7 @@ export function Documents({
             <Plus /> New
           </Button>
           <Button size="xs" variant="ghost" data-testid="doc-upload" onClick={() => file.current?.click()}>
-            <FileUp /> Upload PDF/DOCX
+            <FileUp /> Upload<span className="max-sm:hidden"> PDF/DOCX</span>
           </Button>
           <input
             ref={file}
@@ -107,8 +107,8 @@ export function Documents({
       {!lineages.length ? (
         <Empty>No résumé or cover letter yet. Create a tailored Markdown résumé or upload one.</Empty>
       ) : (
-        <div className="grid grid-cols-[13rem_minmax(0,1fr)]">
-          <ul className="flex flex-col gap-2 border-r border-border/60 p-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-[13rem_minmax(0,1fr)]">
+          <ul className="flex flex-col gap-2 border-border/60 p-2.5 max-sm:border-b sm:border-r">
             {lineages.map((l) => (
               <li key={l.lineageId} className="flex flex-col gap-0.5">
                 <span className="flex items-center gap-1.5 px-1.5 text-[11px] font-medium uppercase tracking-wide text-faint-foreground">
