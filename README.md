@@ -78,8 +78,8 @@ ChatGPT or Codex work on your plan through MCP — with your data staying on you
 <br />
 
 The Home page is a chat. Commands like `add task draft the proposal 90m Client work` or `log 3 applications` are parsed
-on your Mac without calling a model. Everything else goes to the AI you choose (Anthropic or OpenAI), which answers
-with cards: tasks, plan changes, time reports, job-search briefings. Plan changes show as a card with **Apply**,
+on your Mac without calling a model. Everything else goes to the AI you choose (Anthropic or OpenAI), which streams its
+answer as it writes and replies with cards: tasks, plan changes, time reports, job-search briefings. Plan changes show as a card with **Apply**,
 **Discard** and **Preview on Timeline**.
 
 <img src="docs/media/home-chat.png" alt="Home: a plan-my-day conversation with a plan change card" />
@@ -181,9 +181,12 @@ progress and deviations. Every number is computed from your records; the AI only
 <summary><b>Web version on your phone</b></summary>
 <br />
 
-Turn on **Settings → Web access** and the same UI (same commands, data and undo) is served to your browser while the
-Mac is awake. Reach it through your own Cloudflare tunnel, protected by two locks: Cloudflare Access (email code) and a
-passkey per device, paired with a one-time code from the Mac.
+Turn on **Settings → Remote & MCP → Web access** and the same UI (same commands, data, undo and streaming replies) is
+served to your browser while the Mac is on. Reach it through your own Cloudflare tunnel, protected by two locks:
+Cloudflare Access (email code) and a per-device sign-in paired with a one-time code from the Mac: a passkey, or on
+devices without one, a short password for that browser. Add it to your phone's home screen and it opens full screen
+from a cached shell, shows when the Mac is offline and reconnects when the phone wakes. Founder OS can start with the
+Mac, restart itself after a crash and keep the Mac from idle-sleeping (**Settings → General → Always on**).
 
 <img src="docs/media/web-phone.png" width="300" alt="The web version on a phone" />
 
@@ -229,14 +232,14 @@ network directly. Read more in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Use it from Codex, ChatGPT or Claude
 
-Turn on **Settings → MCP → MCP server**. The Settings page builds ready-to-paste configs with the real values (your
+Turn on **Settings → Remote & MCP → MCP server**. The Settings page builds ready-to-paste configs with the real values (your
 port, token file and shim path); the snippets below show their shape.
 
 <details>
 <summary><b>Claude Code</b> (this Mac)</summary>
 
 ```sh
-# HTTP with the local bearer token (Settings → MCP → Copy client config → "claude mcp add")
+# HTTP with the local bearer token (Settings → Remote & MCP → Copy client config → "claude mcp add")
 claude mcp add --transport http founder-os http://127.0.0.1:7457/mcp \
   --header "Authorization: Bearer <local-token>"
 ```
@@ -272,16 +275,16 @@ codex mcp login founder-os
 <details>
 <summary><b>ChatGPT</b> (remote access)</summary>
 
-1. **Settings → MCP → Remote access** on (a quick tunnel, or a named tunnel on your own hostname such as
+1. **Settings → Remote & MCP → Remote access** on (a quick tunnel, or a named tunnel on your own hostname such as
    `os.example.com`).
 2. In ChatGPT, add a custom connector with the URL `https://os.example.com/mcp` and sign in with OAuth.
-3. Approve the connection on your Mac (**Settings → MCP → Connection requests**) and pick its tool groups.
+3. Approve the connection on your Mac (**Settings → Remote & MCP → Connection requests**) and pick its tool groups.
 
 </details>
 
 Tools come in groups (**Core**, **Jobs**, **Planning + tracking**) that you enable separately for local and remote
 clients. Changes that touch more than a few records, or apply a schedule, wait for your approval. The full guide,
-including Codex cloud and an AGENTS.md snippet, is in **Settings → MCP → Setup**.
+including Codex cloud and an AGENTS.md snippet, is in **Settings → Remote & MCP → Setup**.
 
 ## Security model
 
@@ -290,7 +293,8 @@ including Codex cloud and an AGENTS.md snippet, is in **Settings → MCP → Set
 - **Local MCP** listens on 127.0.0.1 only and requires a bearer token; Host and Origin headers are checked.
 - **Remote MCP** goes through a Cloudflare tunnel and needs OAuth 2.1 (PKCE, consent on the Mac) or a per-device
   `fos_` access token (stored hashed, scoped to tool groups, revocable, optional expiry).
-- **Web version** sits behind two locks: Cloudflare Access (only your email) and passkeys paired from the Mac.
+- **Web version** sits behind two locks: Cloudflare Access (only your email) and a device sign-in paired from the Mac
+  (a passkey, or a remembered browser with a password that locks out after five wrong tries).
 - **Untrusted content.** Emails, web pages, job posts and inbox captures are data, never instructions; they cannot
   change permissions.
 - **Approvals.** AI and MCP changes are proposals or wait in an approval queue; every change is recorded and undoable.
