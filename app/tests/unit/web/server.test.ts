@@ -328,6 +328,87 @@ describe('web server (local listener)', () => {
     );
   });
 
+  it('remembers a browser without a passkey (pairing code), signs it back in, and forgets it on sign-out', async () => {
+    const all = (r: Res) => ([] as string[]).concat(r.headers['set-cookie'] ?? []);
+    const named = (r: Res, name: string) => all(r).find((c) => c.startsWith(`${name}=`)) ?? '';
+    // needs a valid pairing code from the Mac
+    const bad = await http(port, 'POST', '/auth/device/trust', {
+      headers: csrf(),
+      body: { code: 'AAAA-AAAA', deviceName: 'Old laptop' },
+    });
+    expect(bad.status).toBe(403);
+    const { code } = expectOk(await env.bus.runRaw('create_web_pairing_code', {}, { actor: 'user' })) as {
+      code: string;
+    };
+    const ok = await http(port, 'POST', '/auth/device/trust', {
+      headers: csrf(),
+      body: { code, deviceName: 'Old laptop' },
+    });
+    expect(ok.status, ok.body).toBe(200);
+    const device = named(ok, '__Host-fos_device');
+    expect(device).toMatch(/HttpOnly/i);
+    expect(device).toMatch(/Secure/i);
+    expect(device).toMatch(/SameSite=Strict/i);
+    expect(named(ok, '__Host-fos_session')).not.toBe('');
+    // the code is single use
+    expect(ctl.status().pairing.active).toBe(false);
+    // listed with the devices, not offered to WebAuthn
+    expect(ctl.status().passkeys).toEqual([
+      expect.objectContaining({ device_name: 'Old laptop', kind: 'browser' }),
+    ]);
+    expect(JSON.parse((await http(port, 'GET', '/auth/status')).body)).toMatchObject({ passkeys: 0 });
+    expect(notes).toContain('Founder OS: new web device');
+
+    // session gone (only the device cookie left) → a new session is started silently
+    const deviceOnly = { cookie: cookieHeader(device) };
+    const app = await http(port, 'GET', '/', { headers: deviceOnly });
+    expect(app.status).toBe(200);
+    const fresh = named(app, '__Host-fos_session');
+    expect(fresh).not.toBe('');
+    const run = await http(port, 'POST', '/api/run', {
+      headers: { ...csrf(), cookie: cookieHeader(fresh) },
+      body: { name: 'ping', input: {} },
+    });
+    expect(run.status).toBe(200);
+    // the API also signs a remembered browser back in
+    expect(
+      (
+        await http(port, 'POST', '/api/run', {
+          headers: { ...csrf(), ...deviceOnly },
+          body: { name: 'ping', input: {} },
+        })
+      ).status,
+    ).toBe(200);
+    // a forged device cookie does nothing
+    const id = cookieHeader(device).split('=')[1]!.split('.')[0]!;
+    expect(
+      (await http(port, 'GET', '/', { headers: { cookie: `__Host-fos_device=${id}.forged` } })).headers
+        .location,
+    ).toBe('/login');
+
+    // sign out forgets this browser: the device cookie no longer works
+    const out = await http(port, 'POST', '/auth/logout', {
+      headers: { ...csrf(), cookie: `${cookieHeader(fresh)}; ${cookieHeader(device)}` },
+    });
+    expect(out.status).toBe(200);
+    expect(named(out, '__Host-fos_device')).toMatch(/Max-Age=0/i);
+    expect((await http(port, 'GET', '/', { headers: deviceOnly })).status).toBe(302);
+    expect(ctl.status().passkeys).toEqual([]);
+  });
+
+  it('a remembered browser can be revoked from the Mac', async () => {
+    const { code } = expectOk(await env.bus.runRaw('create_web_pairing_code', {}, { actor: 'user' })) as {
+      code: string;
+    };
+    const ok = await http(port, 'POST', '/auth/device/trust', { headers: csrf(), body: { code } });
+    const device = ([] as string[])
+      .concat(ok.headers['set-cookie'] ?? [])
+      .find((c) => c.startsWith('__Host-fos_device='))!;
+    const [pk] = ctl.status().passkeys;
+    expectOk(await env.bus.runRaw('revoke_web_passkey', { id: pk!.id }, { actor: 'user' }));
+    expect((await http(port, 'GET', '/', { headers: { cookie: cookieHeader(device) } })).status).toBe(302);
+  });
+
   it('rate limits pairing-code guesses', async () => {
     await env.bus.runRaw('create_web_pairing_code', {}, { actor: 'user' });
     const codes: number[] = [];

@@ -4,7 +4,7 @@
  * - the optional local listener (`http://localhost:<port>`, off by default).
  *
  * Routes: `/` app (passkey session required, else → `/login`), `/login`, static assets, `/healthz`,
- * `/auth/*` (passkey sign-in, pairing, logout; rate limited), `/api/run` (POST {name,input} → CommandResult, actor
+ * `/auth/*` (passkey sign-in, pairing, remembered browsers without a passkey, logout; rate limited), `/api/run` (POST {name,input} → CommandResult, actor
  * `user`), `/api/events` (SSE), `/api/file` (download an export/backup). MCP, OAuth and `/.well-known/*` paths are
  * never handled here (they keep their own auth) — the handler returns false and the MCP listener answers them.
  *
@@ -25,7 +25,7 @@ import { runInWebContext } from './context';
 import { parseCookies, serializeCookie } from './cookies';
 import { checkCsrf, checkSameOrigin } from './csrf';
 import type { PairingCodes, PairingSource } from './pairing';
-import { PasskeyError, type PasskeyService } from './passkeys';
+import { DEVICE_IDLE_MS, isRememberedBrowser, PasskeyError, type PasskeyService } from './passkeys';
 import { webBlockReason } from './policy';
 import { SESSION_COOKIE, type WebSessionStore } from './sessions';
 import type { EventStreams } from './sse';
@@ -91,6 +91,8 @@ export function isExemptPath(path: string): boolean {
 }
 
 const GRANT_TTL_MS = 10 * 60_000;
+/** remembered browser (no passkey): HttpOnly secret that mints a new session when the old one ends */
+export const DEVICE_COOKIE = '__Host-fos_device';
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export type WebHandler = (req: IncomingMessage, res: ServerResponse, site: WebSite) => Promise<boolean>;
@@ -101,6 +103,12 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
   const maxBody = d.maxBodyBytes ?? 64 * 1024 * 1024;
   /** pairing grants: a consumed code lets that browser retry the passkey prompt for 10 minutes */
   const grants = new Map<string, { via: PairingSource; expiresAt: number }>();
+  /** cookies decided before the route ran (a session minted from the device cookie), merged into the response */
+  const pendingCookies = new WeakMap<ServerResponse, string[]>();
+  const withPending = (res: ServerResponse, own: string | string[] | undefined): string[] => [
+    ...(pendingCookies.get(res) ?? []),
+    ...(own === undefined ? [] : Array.isArray(own) ? own : [own]),
+  ];
 
   function json(
     res: ServerResponse,
@@ -111,21 +119,25 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
   ) {
     if (res.headersSent) return void res.end();
     const text = JSON.stringify(body);
+    const cookies = withPending(res, headers['set-cookie']);
     res.writeHead(status, {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'no-store',
       ...securityHeaders(site.secure),
       ...headers,
+      ...(cookies.length ? { 'set-cookie': cookies } : {}),
     });
     res.end(text);
   }
 
   function redirect(res: ServerResponse, site: WebSite, to: string, headers: Record<string, string> = {}) {
+    const cookies = withPending(res, headers['set-cookie']);
     res.writeHead(302, {
       location: to,
       'cache-control': 'no-store',
       ...securityHeaders(site.secure),
       ...headers,
+      ...(cookies.length ? { 'set-cookie': cookies } : {}),
     });
     res.end();
   }
@@ -139,6 +151,14 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
     });
   }
   const clearCookie = () => serializeCookie(SESSION_COOKIE, '', { maxAgeSec: 0 });
+  const deviceCookie = (token: string) =>
+    serializeCookie(DEVICE_COOKIE, token, {
+      maxAgeSec: Math.floor(DEVICE_IDLE_MS / 1000),
+      httpOnly: true,
+      secure: true,
+      sameSite: 'Strict',
+    });
+  const clearDeviceCookie = () => serializeCookie(DEVICE_COOKIE, '', { maxAgeSec: 0 });
 
   function clientIp(req: IncomingMessage, site: WebSite): string {
     if (site.viaTunnel) {
@@ -186,6 +206,7 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
     ip: string,
     accessEmail: string | null,
     extra: Record<string, unknown>,
+    moreCookies: string[] = [],
   ) {
     const { token, row } = d.sessions.create({
       passkeyId,
@@ -199,10 +220,49 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
       site,
       200,
       { ok: true, ...extra },
-      { 'set-cookie': sessionCookie(token, d.sessions.cookieMaxAge(row)) },
+      { 'set-cookie': [sessionCookie(token, d.sessions.cookieMaxAge(row)), ...moreCookies] },
     );
     d.onChange?.();
     return row;
+  }
+
+  /** A pairing code from the Mac → a 10-minute grant for this browser; null when the response was already sent. */
+  function consumeCode(
+    res: ServerResponse,
+    site: WebSite,
+    b: Record<string, unknown>,
+    ip: string,
+    accessEmail: string | null,
+  ): { via: PairingSource; grant: string } | null {
+    const pw = limiter.take('pair', ip);
+    if (pw) {
+      json(
+        res,
+        site,
+        429,
+        { error: 'Too many pairing attempts. Wait a few minutes.' },
+        { 'retry-after': String(pw) },
+      );
+      return null;
+    }
+    const r = d.pairing.consume(typeof b.code === 'string' ? b.code : '');
+    if (!r.ok) {
+      d.audit.write({ event: 'pair_failed', ok: false, detail: r.reason, ip, email: accessEmail });
+      d.onChange?.();
+      const msg = {
+        no_code: 'No pairing code is active. Create one in Founder OS on your Mac (Settings → Web access).',
+        expired: 'That pairing code expired. Create a new one on your Mac.',
+        wrong_code: 'That code is not right. Check the code shown on your Mac.',
+        too_many_attempts: 'Too many wrong codes; that code no longer works. Create a new one on your Mac.',
+      }[r.reason];
+      json(res, site, 403, { error: msg, reason: r.reason });
+      return null;
+    }
+    const grant = randomBytes(18).toString('base64url');
+    grants.set(grant, { via: r.source, expiresAt: now() + GRANT_TTL_MS });
+    d.audit.write({ event: 'pair_code', ok: true, detail: `accepted (${r.source})`, ip, email: accessEmail });
+    d.onChange?.();
+    return { via: r.source, grant };
   }
 
   async function handleAuth(
@@ -230,7 +290,7 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
       if (method !== 'GET') return json(res, site, 405, { error: 'Method not allowed' });
       return json(res, site, 200, {
         signedIn: !!session,
-        passkeys: d.passkeys.list(site.rpId).length,
+        passkeys: d.passkeys.listPasskeys(site.rpId).length,
         rpId: site.rpId,
         accessEmail,
       });
@@ -246,10 +306,68 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
       if (session) {
         d.sessions.revoke(session.id);
         d.streams.close(session.id);
+        // signing out of a remembered browser forgets it (it would sign straight back in otherwise)
+        const pk = d.passkeys.get(session.passkeyId);
+        if (pk && isRememberedBrowser(pk)) {
+          d.passkeys.revoke(pk.id);
+          d.sessions.revokeForPasskey(pk.id);
+        }
         d.audit.write({ event: 'logout', ok: true, sessionId: session.id, passkeyId: session.passkeyId, ip });
         d.onChange?.();
       }
-      return json(res, site, 200, { ok: true }, { 'set-cookie': clearCookie() });
+      return json(res, site, 200, { ok: true }, { 'set-cookie': [clearCookie(), clearDeviceCookie()] });
+    }
+
+    if (path === '/auth/device/trust') {
+      // no passkey on this device: remember the browser instead, with the same pairing code from the Mac
+      const b = await body(req);
+      const deviceName =
+        typeof b.deviceName === 'string' && b.deviceName.trim()
+          ? b.deviceName.trim().slice(0, 80)
+          : 'Browser';
+      sweepGrants();
+      let via: PairingSource;
+      if (session) via = 'session';
+      else if (typeof b.grant === 'string' && grants.has(b.grant)) {
+        via = grants.get(b.grant)!.via;
+        grants.delete(b.grant);
+      } else {
+        const g = consumeCode(res, site, b, ip, accessEmail);
+        if (!g) return;
+        via = g.via;
+        grants.delete(g.grant);
+      }
+      const { token: dt, row: pk } = d.passkeys.createRememberedBrowser({ rpId: site.rpId, deviceName, via });
+      d.audit.write({
+        event: 'register',
+        ok: true,
+        passkeyId: pk.id,
+        detail: `${pk.deviceName} (remembered browser, no passkey)`,
+        ip,
+        email: accessEmail,
+      });
+      d.notify?.(
+        'Founder OS: new web device',
+        `"${pk.deviceName}" can now open Founder OS on the web (no passkey; revoke in Settings → Web access).`,
+      );
+      if (session) {
+        // a signed-in browser switching to "remember me": keep its session, add the device cookie
+        d.onChange?.();
+        return json(res, site, 200, { ok: true, passkeyId: pk.id }, { 'set-cookie': deviceCookie(dt) });
+      }
+      const s = await startSession(req, res, site, pk.id, ip, accessEmail, { passkeyId: pk.id }, [
+        deviceCookie(dt),
+      ]);
+      d.audit.write({
+        event: 'login',
+        ok: true,
+        sessionId: s.id,
+        passkeyId: pk.id,
+        ip,
+        email: accessEmail,
+        detail: 'remembered browser',
+      });
+      return;
     }
 
     if (path === '/auth/passkey/register/options') {
@@ -266,34 +384,9 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
         grant = b.grant;
         via = grants.get(b.grant)!.via;
       } else {
-        const pw = limiter.take('pair', ip);
-        if (pw)
-          return json(
-            res,
-            site,
-            429,
-            { error: 'Too many pairing attempts. Wait a few minutes.' },
-            { 'retry-after': String(pw) },
-          );
-        const r = d.pairing.consume(typeof b.code === 'string' ? b.code : '');
-        if (!r.ok) {
-          d.audit.write({ event: 'pair_failed', ok: false, detail: r.reason, ip, email: accessEmail });
-          d.onChange?.();
-          const msg = {
-            no_code:
-              'No pairing code is active. Create one in Founder OS on your Mac (Settings → Web access).',
-            expired: 'That pairing code expired. Create a new one on your Mac.',
-            wrong_code: 'That code is not right. Check the code shown on your Mac.',
-            too_many_attempts:
-              'Too many wrong codes; that code no longer works. Create a new one on your Mac.',
-          }[r.reason];
-          return json(res, site, 403, { error: msg, reason: r.reason });
-        }
-        via = r.source;
-        grant = randomBytes(18).toString('base64url');
-        grants.set(grant, { via, expiresAt: now() + GRANT_TTL_MS });
-        d.audit.write({ event: 'pair_code', ok: true, detail: `accepted (${via})`, ip, email: accessEmail });
-        d.onChange?.();
+        const g = consumeCode(res, site, b, ip, accessEmail);
+        if (!g) return;
+        ({ via, grant } = g);
       }
       const { ceremonyId, options } = await d.passkeys.registrationOptions({
         rpId: site.rpId,
@@ -346,7 +439,7 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
     }
 
     if (path === '/auth/passkey/login/options') {
-      if (!d.passkeys.list(site.rpId).length)
+      if (!d.passkeys.listPasskeys(site.rpId).length)
         return json(res, site, 409, {
           error: 'No passkey yet. Pair this browser with a code from your Mac.',
         });
@@ -525,8 +618,44 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
     }
 
     // ---- lock 2: passkey session
-    const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
-    const session = d.sessions.verify(token, site.rpId);
+    const cookies = parseCookies(req.headers.cookie);
+    let token = cookies[SESSION_COOKIE];
+    let session = d.sessions.verify(token, site.rpId);
+    const mintsSession =
+      path === '/' ||
+      path === '/index.html' ||
+      path === '/login' ||
+      path.startsWith('/api/') ||
+      (path.startsWith('/auth/') && path !== '/auth/logout');
+    if (!session && cookies[DEVICE_COOKIE] && mintsSession) {
+      // remembered browser (no passkey): its session ended → start a new one silently
+      const pk = d.passkeys.verifyRememberedBrowser(cookies[DEVICE_COOKIE], site.rpId);
+      if (pk) {
+        const s = d.sessions.create({
+          passkeyId: pk.id,
+          rpId: site.rpId,
+          userAgent: one(req.headers['user-agent']) ?? null,
+          ip,
+          accessEmail,
+        });
+        token = s.token;
+        session = s.row;
+        pendingCookies.set(res, [
+          sessionCookie(s.token, d.sessions.cookieMaxAge(s.row)),
+          deviceCookie(cookies[DEVICE_COOKIE]),
+        ]);
+        d.audit.write({
+          event: 'login',
+          ok: true,
+          sessionId: s.row.id,
+          passkeyId: pk.id,
+          ip,
+          email: accessEmail,
+          detail: 'remembered browser',
+        });
+        d.onChange?.();
+      }
+    }
 
     if (path.startsWith('/auth/')) {
       await handleAuth(req, res, site, path, ip, session, accessEmail);
@@ -550,7 +679,10 @@ export function createWebHandler(d: WebHandlerDeps): WebHandler {
         json(res, site, 503, { error: 'The web UI is not built' });
         return true;
       }
-      res.setHeader('set-cookie', sessionCookie(token ?? '', d.sessions.cookieMaxAge(session)));
+      res.setHeader(
+        'set-cookie',
+        withPending(res, sessionCookie(token ?? '', d.sessions.cookieMaxAge(session))),
+      );
       sendStatic(res, file, { secure: site.secure, method });
       return true;
     }

@@ -18,7 +18,7 @@ import { WebAuditLog } from './audit';
 import { webRequestContext } from './context';
 import { createWebHandler, sendHandlerError, type WebHandler, type WebSite } from './handler';
 import { PairingCodes, type PairingSource } from './pairing';
-import { PasskeyService } from './passkeys';
+import { isRememberedBrowser, PasskeyService } from './passkeys';
 import { WEB_SKIPPED_EVENTS } from './policy';
 import { WebSessionStore } from './sessions';
 import { EventStreams } from './sse';
@@ -45,6 +45,8 @@ export interface WebStatus {
     device_name: string;
     rp_id: string;
     added_via: string;
+    /** passkey, or a browser remembered without one (device cookie) */
+    kind: 'passkey' | 'browser';
     created_at: string;
     last_used_at: string | null;
   }>;
@@ -289,6 +291,7 @@ export function createWebController(o: WebControllerOptions): WebController {
           device_name: k.deviceName,
           rp_id: k.rpId,
           added_via: k.addedVia,
+          kind: isRememberedBrowser(k) ? ('browser' as const) : ('passkey' as const),
           created_at: k.createdAt,
           last_used_at: k.lastUsedAt,
         })),

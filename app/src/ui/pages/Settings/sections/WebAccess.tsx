@@ -326,7 +326,7 @@ export default function WebAccessSection() {
         className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3"
         data-testid="settings-web-passkeys"
       >
-        <span className="text-sm">Passkeys</span>
+        <span className="text-sm">Signed-in devices</span>
         {s?.passkeys.length ? (
           s.passkeys.map((p) => (
             <div
@@ -338,7 +338,8 @@ export default function WebAccessSection() {
                 <KeyRound className="mr-1.5 inline size-3.5 text-muted-foreground" />
                 {p.device_name}{' '}
                 <span className="text-xs text-muted-foreground">
-                  · {p.rp_id} · last used {when(p.last_used_at)}
+                  · {p.kind === 'browser' ? 'remembered browser, no passkey · ' : ''}
+                  {p.rp_id} · last used {when(p.last_used_at)}
                 </span>
               </span>
               <Button

@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import {
   generateAuthenticationOptions,
@@ -22,6 +22,19 @@ import { webPasskeys, type WebPasskeyRow } from '../db/tables/web';
 export const RP_NAME = 'Founder OS';
 const OWNER_USER_ID = new TextEncoder().encode('founder-os-owner');
 const CEREMONY_TTL_MS = 5 * 60_000;
+
+/**
+ * Remembered browsers (no passkey): for devices that cannot create one (no screen lock, no Windows Hello, …).
+ * Allowed only with the same pairing code from the Mac; the browser keeps a random secret in an HttpOnly cookie and
+ * this table keeps its SHA-256 in `public_key`. Rows share the passkey table so listing, revoking and session
+ * checks work unchanged; `credential_id` starts with `device:` (never valid base64url, so never a WebAuthn id).
+ */
+export const DEVICE_PREFIX = 'device:';
+/** a remembered browser that is not used for this long must be paired again */
+export const DEVICE_IDLE_MS = 90 * 24 * 3600_000;
+export const isRememberedBrowser = (row: Pick<WebPasskeyRow, 'credentialId'>) =>
+  row.credentialId.startsWith(DEVICE_PREFIX);
+const sha256 = (v: string) => createHash('sha256').update(v, 'utf8').digest();
 
 export type PasskeySource = 'desktop' | 'session';
 
@@ -68,7 +81,61 @@ export class PasskeyService {
     return id;
   }
 
-  /** Active (not revoked) passkeys, optionally for one RP ID. */
+  /** Real WebAuthn passkeys only (no remembered browsers), for the sign-in ceremonies. */
+  listPasskeys(rpId?: string): WebPasskeyRow[] {
+    return this.list(rpId).filter((p) => !isRememberedBrowser(p));
+  }
+
+  /** Remember this browser without a passkey; the returned token goes in the device cookie (shown nowhere else). */
+  createRememberedBrowser(o: { rpId: string; deviceName: string; via: PasskeySource }): {
+    token: string;
+    row: WebPasskeyRow;
+  } {
+    const id = newId();
+    const secret = randomBytes(32).toString('base64url');
+    const iso = this.now().toISOString();
+    const row: WebPasskeyRow = {
+      id,
+      createdAt: iso,
+      updatedAt: iso,
+      deletedAt: null,
+      credentialId: `${DEVICE_PREFIX}${id}`,
+      publicKey: sha256(secret).toString('hex'),
+      counter: 0,
+      transports: null,
+      rpId: o.rpId,
+      deviceName: o.deviceName.slice(0, 80),
+      backedUp: false,
+      addedVia: o.via,
+      lastUsedAt: iso,
+      revokedAt: null,
+    };
+    this.db.insert(webPasskeys).values(row).run();
+    return { token: `${id}.${secret}`, row };
+  }
+
+  /** The remembered browser for a device cookie (and marks it used), or null. */
+  verifyRememberedBrowser(token: string | undefined, rpId: string): WebPasskeyRow | null {
+    if (!token || token.length > 200) return null;
+    const dot = token.indexOf('.');
+    if (dot < 1) return null;
+    const row = this.get(token.slice(0, dot));
+    if (!row || !isRememberedBrowser(row) || row.revokedAt || row.deletedAt || row.rpId !== rpId) return null;
+    const want = Buffer.from(row.publicKey, 'hex');
+    const got = sha256(token.slice(dot + 1));
+    if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
+    const t = this.now();
+    if (t.getTime() - Date.parse(row.lastUsedAt ?? row.createdAt) > DEVICE_IDLE_MS) return null;
+    const iso = t.toISOString();
+    this.db
+      .update(webPasskeys)
+      .set({ lastUsedAt: iso, updatedAt: iso })
+      .where(eq(webPasskeys.id, row.id))
+      .run();
+    return { ...row, lastUsedAt: iso, updatedAt: iso };
+  }
+
+  /** Active (not revoked) passkeys and remembered browsers, optionally for one RP ID. */
   list(rpId?: string): WebPasskeyRow[] {
     return this.db
       .select()
@@ -112,7 +179,7 @@ export class PasskeyService {
       userDisplayName: 'Founder OS owner',
       userID: OWNER_USER_ID,
       attestationType: 'none',
-      excludeCredentials: this.list(o.rpId).map((p) => ({
+      excludeCredentials: this.listPasskeys(o.rpId).map((p) => ({
         id: p.credentialId,
         ...(p.transports ? { transports: p.transports } : {}),
       })),
@@ -178,7 +245,7 @@ export class PasskeyService {
     const options = await generateAuthenticationOptions({
       rpID: o.rpId,
       userVerification: 'required',
-      allowCredentials: this.list(o.rpId).map((p) => ({
+      allowCredentials: this.listPasskeys(o.rpId).map((p) => ({
         id: p.credentialId,
         ...(p.transports ? { transports: p.transports } : {}),
       })),
@@ -198,7 +265,7 @@ export class PasskeyService {
     const response = o.response as AuthenticationResponseJSON;
     const credId = typeof response?.id === 'string' ? response.id : '';
     const pk = this.db.select().from(webPasskeys).where(eq(webPasskeys.credentialId, credId)).get();
-    if (!pk || pk.revokedAt || pk.deletedAt || pk.rpId !== c.rpId)
+    if (!pk || isRememberedBrowser(pk) || pk.revokedAt || pk.deletedAt || pk.rpId !== c.rpId)
       throw new PasskeyError('This passkey is not registered with Founder OS (or was removed).');
     let out;
     try {
